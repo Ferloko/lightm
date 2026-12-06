@@ -8,8 +8,8 @@ import App from "./App";
 import { startLogin } from "./const";
 import "./index.css";
 import "./styles/light-updates.css";
-import "./styles/motion.css";
-import "./styles/editorial.css";
+import "@fontsource-variable/archivo/wdth.css";
+import "./styles/dazed.css";
 
 const queryClient = new QueryClient();
 

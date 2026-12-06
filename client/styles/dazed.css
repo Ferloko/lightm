@@ -1,0 +1,188 @@
+/* ==========================================================================
+   LIGHT × Dazed — capa estética (solo sitio público, no toca el Dashboard).
+   Para revertir: quita `import "./styles/dazed.css"` de main.tsx.
+   Checkpoint previo: work/checkpoint-pre-dazed
+   ========================================================================== */
+
+.site-shell {
+  --serif: 'Archivo Variable', 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --sans: 'Archivo Variable', 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --paper: #fff;
+  --paper-deep: #efefef;
+  --ink: #000;
+  --muted: #5c5c5c;
+  --line: #000;
+  --acid: #000;
+  --neon: #d9ff2e;
+  --hot: #ff2e2e;
+  font-family: var(--sans);
+  font-stretch: 100%;
+  background: var(--paper);
+  color: var(--ink);
+}
+html.dark .site-shell {
+  --paper: #000;
+  --paper-deep: #151515;
+  --ink: #fff;
+  --muted: #a6a6a6;
+  --line: #fff;
+  --acid: #d9ff2e;
+}
+::selection { background: #d9ff2e; color: #000; }
+
+/* ---------- Titulares: condensado, negro, mayúsculas ---------- */
+.site-shell :is(
+  .hero-copy h1, .feature-grid__story h2, .section-heading h2, .voices-section__heading h2,
+  .story-card__body h3, .trend-section h2, .newsletter-section h2, .subpage-hero__copy h1,
+  .subpage-story h2, .voices-section__side h3, .menu-overlay__links a, .archive-card strong,
+  .footer-signoff p, .dynamic-article__intro h1, .person-hero h1, .brand-page h1,
+  .living-hero__copy h1, .info-page h1
+) {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-stretch: 62%;
+  text-transform: uppercase;
+  letter-spacing: -.012em;
+  line-height: .86;
+}
+.site-shell .hero-copy h1 { font-size: clamp(64px, 10.5vw, 176px); margin: 26px 0 26px; }
+.site-shell .subpage-hero__copy h1 { font-size: clamp(72px, 11vw, 190px); }
+.site-shell .section-heading h2,
+.site-shell .voices-section__heading h2,
+.site-shell .trend-section h2 { font-size: clamp(60px, 9vw, 150px); }
+.site-shell .story-card__body h3 { font-size: clamp(30px, 3.4vw, 54px); line-height: .88; }
+.site-shell .feature-grid__story h2 { font-size: clamp(58px, 7.4vw, 120px); }
+
+/* Bajadas y textos de lectura: grotesca limpia, sin serif */
+.site-shell :is(.hero-dek, .intro-band__copy p, .feature-grid__aside p, .voices-section__quote p,
+  .subpage-intro > p:last-child, .story-card__excerpt, .menu-overlay__note) {
+  font-family: var(--sans);
+  font-stretch: 100%;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+.site-shell .intro-band__copy p { text-transform: none; font-size: clamp(20px, 2.1vw, 30px); line-height: 1.08; font-weight: 700; }
+.site-shell em { font-style: normal; background: var(--neon); color: #000; padding: 0 .12em; font: inherit; font-style: normal; text-transform: inherit; letter-spacing: inherit; line-height: inherit; }
+
+/* ---------- Cabecera ---------- */
+.site-shell .site-header { background: var(--paper); padding: 0; }
+.site-shell .topline {
+  background: #000; color: #fff; padding: 0 4.6vw; height: 34px; border: 0;
+  font-weight: 500; letter-spacing: .14em;
+}
+.site-shell .topline * { color: inherit; }
+.site-shell .topline button:hover { color: var(--neon); }
+.site-shell .brand-row { padding: 14px 2.2vw 0; border: 0; display: block; }
+.site-shell .wordmark {
+  display: block; text-align: center; text-transform: uppercase;
+  font-family: var(--serif); font-weight: 900; font-stretch: 62%;
+  font-size: clamp(110px, 29vw, 480px); line-height: .8; letter-spacing: -.035em;
+  margin: 0; padding: .03em 0 .06em; color: var(--ink); overflow: visible;
+}
+.site-shell .wordmark:hover { color: var(--ink); }
+.site-shell .brand-meta { display: none; }
+.site-shell .main-nav {
+  border: 0; border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink);
+  background: var(--paper); justify-content: space-between; gap: 0; padding: 0 4.6vw;
+  font-family: var(--sans); font-stretch: 75%; font-weight: 800; font-size: 14px; letter-spacing: .06em;
+}
+.site-shell .main-nav a { padding: 11px 14px; transition: background .12s, color .12s; }
+.site-shell .main-nav a:hover { background: var(--neon); color: #000; transform: none; }
+@media (max-width: 760px) {
+  .site-shell .main-nav { justify-content: flex-start; overflow-x: auto; padding: 0 2vw; }
+  .site-shell .main-nav a { white-space: nowrap; }
+}
+
+/* ---------- Etiquetas: chips neón ---------- */
+.site-shell .eyebrow {
+  display: inline-block; background: var(--neon); color: #000;
+  padding: 4px 8px 3px; font: 700 10px var(--mono); letter-spacing: .12em;
+}
+.site-shell .section-label { color: var(--ink); font-weight: 700; }
+.site-shell .section-label__line { height: 3px; background: var(--ink); }
+
+/* ---------- Imágenes: recorte duro, contraste ---------- */
+.site-shell img { border-radius: 0; }
+.site-shell :is(.hero-visual, .story-card__image-wrap, .feature-grid__image-wrap, .archive-card__image-wrap) img {
+  filter: contrast(1.06) saturate(1.08);
+}
+.site-shell .hero-visual { border: 3px solid var(--ink); }
+.site-shell .hero-caption { background: #000; color: #fff; font-weight: 500; }
+.site-shell .story-card__index {
+  background: var(--neon); color: #000; font: 800 12px var(--mono); padding: 4px 8px; left: 0; top: 0;
+}
+.site-shell .image-hover-overlay { background: var(--neon); color: #000; mix-blend-mode: normal; }
+.site-shell .image-hover-overlay strong {
+  font-family: var(--serif); font-weight: 900; font-stretch: 62%; text-transform: uppercase;
+  letter-spacing: -.01em; line-height: .9;
+}
+
+/* ---------- Enlaces y botones: bloques ---------- */
+.site-shell .story-link {
+  background: var(--ink); color: var(--paper); border: 0; padding: 12px 16px; gap: 22px;
+  font: 800 11px var(--sans); font-stretch: 75%; letter-spacing: .1em;
+}
+.site-shell .story-link::after { display: none; }
+.site-shell .story-link:hover { background: var(--neon); color: #000; gap: 30px; padding-left: 16px; transform: none; }
+.site-shell :is(.all-link, .archive-article-card__link, .archive-spotlight__link, .subpage-story__read) {
+  font-weight: 800; letter-spacing: .08em;
+}
+.site-shell :is(.all-link, .archive-article-card__link, .archive-spotlight__link, .subpage-story__read):hover {
+  background: var(--neon); color: #000;
+}
+
+/* ---------- Secciones: reglas gruesas y bloques ---------- */
+.site-shell :is(.intro-band, .feature-grid, .editorial-section, .trend-section, .voices-section, .newsletter-section) {
+  border-top: 3px solid var(--ink);
+}
+.site-shell .intro-band { background: var(--neon); color: #000; }
+.site-shell .intro-band__number { color: #000; opacity: 1; font: 900 clamp(40px, 6vw, 90px)/.8 var(--serif); font-stretch: 62%; letter-spacing: -.02em; }
+.site-shell .intro-band__mark { font-family: var(--serif); font-weight: 900; font-size: 64px; }
+.site-shell .trend-section { background: #000; color: #fff; --line: #fff; }
+.site-shell .trend-section .eyebrow { background: var(--neon); }
+.site-shell .trend-item strong { font-family: var(--serif); font-weight: 800; font-stretch: 75%; text-transform: uppercase; letter-spacing: 0; }
+.site-shell .trend-item:hover { color: var(--neon); }
+.site-shell .newsletter-section { background: var(--neon); color: #000; --line: #000; }
+.site-shell .newsletter-section input { border-bottom: 3px solid #000; font-weight: 700; }
+.site-shell .newsletter-section button { background: #000; color: var(--neon); }
+.site-shell .story-card { border: 0; }
+.site-shell .story-card:hover .story-card__body h3 { background: var(--neon); color: #000; }
+.site-shell .vertical-note { font-weight: 800; }
+
+/* ---------- Menú a pantalla completa ---------- */
+.site-shell .menu-overlay { background: #000; color: #fff; }
+.site-shell .menu-overlay__links a {
+  font-size: clamp(56px, 11vw, 170px); line-height: .84; border-top: 2px solid #fff;
+  padding: 10px 0 6px; grid-template-columns: 70px 1fr auto;
+}
+.site-shell .menu-overlay__links a:hover { color: #000; background: var(--neon); padding-left: 18px; }
+.site-shell .menu-overlay__note { color: var(--neon); font-style: normal; text-transform: uppercase; font-size: 13px; letter-spacing: .1em; }
+
+/* ---------- Footer ---------- */
+.site-shell .site-footer { background: #000; color: #fff; border-top: 3px solid var(--neon); }
+.site-shell .site-footer .wordmark--footer { color: var(--neon); font-size: clamp(110px, 30vw, 460px); text-align: left; }
+.site-shell .site-footer__columns a {
+  font-family: var(--sans); font-stretch: 75%; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .04em; font-size: 16px; color: #fff;
+}
+.site-shell .site-footer__columns a:hover { color: #000; background: var(--neon); }
+.site-shell .footer-heading { color: var(--neon); font-weight: 700; }
+.site-shell .footer-signoff p { color: #fff; }
+
+/* ---------- Masthead / Runway / páginas internas ---------- */
+.site-shell .masthead-person__name { font-weight: 800; font-stretch: 75%; text-transform: uppercase; letter-spacing: .02em; }
+.site-shell .masthead-person__cta { background: var(--neon); color: #000; }
+.site-shell .person-hero__tagline { font-weight: 700; font-size: clamp(20px, 2.2vw, 30px); letter-spacing: -.01em; }
+.site-shell .archive-card { border: 3px solid var(--ink); }
+.site-shell .archive-card:hover { background: var(--neon); color: #000; }
+.site-shell .search-panel__form input { font-weight: 900; font-stretch: 62%; text-transform: uppercase; }
+
+@media (max-width: 760px) {
+  .site-shell .topline { padding: 0 4vw; }
+  .site-shell .wordmark { font-size: clamp(96px, 38vw, 220px); }
+  .site-shell .main-nav { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell * { transition-duration: .01ms !important; }
+}
