@@ -1094,3 +1094,8 @@ button.article-perf__row:hover { background: rgba(127,127,127,.07); }
 .article-perf__loading { color: var(--muted); font: 10px var(--mono); text-transform: uppercase; }
 .performance-panel--articles.is-loading .article-perf { opacity: .55; transition: opacity .2s; }
 @media (max-width: 560px) { .article-perf__row { grid-template-columns: minmax(0, 1fr) repeat(4, 44px); gap: 6px; font-size: 12px; } .article-perf__row--head { font-size: 8px; } }
+
+/* LIGHT Living — una sola guía continua: sin cabeceras ni separaciones grandes entre categorías. */
+.lg-section--flow { padding-top: clamp(28px, 3.5vw, 52px); }
+.lg-section--flow .lg-cover { margin-bottom: clamp(22px, 3vw, 40px); }
+.lg-section--flow .lg-grid { row-gap: clamp(30px, 3.6vw, 52px); }
