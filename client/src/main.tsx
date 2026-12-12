@@ -10,8 +10,11 @@ import "./index.css";
 import "./styles/light-updates.css";
 import "./styles/motion.css";
 import "./styles/editorial.css";
+<<<<<<< HEAD
 import "@fontsource-variable/archivo/wdth.css";
 import "./styles/dazed.css";
+=======
+>>>>>>> parent of b2aeaec (Update main.tsx to replace motion and editorial styles with new font and dazed styles)
 
 const queryClient = new QueryClient();
 
