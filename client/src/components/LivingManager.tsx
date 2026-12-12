@@ -38,8 +38,7 @@ function CategoriesPanel({ guide, readOnly, onSave, onClose }: { guide: LivingGu
           <label>Nombre (plural)<input value={category.label} onChange={(event) => update(category.id, { label: event.target.value })} placeholder="Peluquerías" /></label>
           <label>Singular<input value={category.singular} onChange={(event) => update(category.id, { singular: event.target.value })} placeholder="Peluquería" /></label>
           <label className="living-categories__wide">Titular de la sección<input value={category.title} onChange={(event) => update(category.id, { title: event.target.value })} placeholder="Manos expertas y buen ojo." /></label>
-          <label>Formato<select value={category.format} onChange={(event) => update(category.id, { format: event.target.value as LivingCategory["format"] })}>{livingFormats.map((format) => <option key={format.format} value={format.format}>{format.label}</option>)}</select><small>{livingFormats.find((format) => format.format === category.format)?.help}</small></label>
-          <label>Dato estrella<input value={category.detailLabel} onChange={(event) => update(category.id, { detailLabel: event.target.value })} placeholder={category.format === "resort" ? "Ideal para" : "Servicio estrella"} /><small>Se muestra en cada lugar: “Qué pedir”, “Servicio estrella”…</small></label>
+          <label>Dato estrella<input value={category.detailLabel} onChange={(event) => update(category.id, { detailLabel: event.target.value })} placeholder="Ideal para, Qué pedir, Servicio estrella…" /><small>Se muestra en cada lugar: “Qué pedir”, “Servicio estrella”…</small></label>
         </div>
         <div className="living-categories__actions"><span>{count(category.id)} {count(category.id) === 1 ? "lugar" : "lugares"}</span><button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Subir"><ArrowUp size={13} /></button><button type="button" onClick={() => move(index, 1)} disabled={index === draft.length - 1} aria-label="Bajar"><ArrowDown size={13} /></button><button type="button" onClick={() => remove(category)} aria-label={`Borrar ${category.label}`}><Trash2 size={13} /></button></div>
       </li>)}</ol>
@@ -65,8 +64,8 @@ export default function LivingManager({ readOnly = false }: { readOnly?: boolean
   const paperRef = useRef<HTMLDivElement>(null);
 
   const categoryOf = (item: LivingItem) => livingCategoryOf(guide, item);
-  const coverOf = (category: LivingCategory) => { const items = guide.items.filter((item) => item.categoryId === category.id); return items.find((item) => item.id === category.featuredId) || items[0] || null; };
-  const isFeatured = (item: LivingItem) => { const category = categoryOf(item); return Boolean(category && category.format === "resort" && coverOf(category)?.id === item.id); };
+  const coverOf = (category: LivingCategory) => guide.items.find((item) => item.categoryId === category.id && item.id === category.featuredId) || null;
+  const isFeatured = (item: LivingItem) => { const category = categoryOf(item); return Boolean(category && coverOf(category)?.id === item.id); };
   const counts = useMemo(() => { const result: Record<string, number> = {}; guide.items.forEach((item) => { const key = item.categoryId && guide.categories.some((category) => category.id === item.categoryId) ? item.categoryId : NONE; result[key] = (result[key] || 0) + 1; }); return result; }, [guide]);
   useEffect(() => { if (filter !== "todo" && filter !== NONE && !guide.categories.some((category) => category.id === filter)) setFilter("todo"); }, [filter, guide.categories]);
   const visible = guide.items.filter((item) => (filter === "todo" || (filter === NONE ? !categoryOf(item) : item.categoryId === filter)) && `${item.name} ${item.category} ${item.place} ${item.verdict}`.toLowerCase().includes(query.trim().toLowerCase()));
@@ -120,7 +119,6 @@ export default function LivingManager({ readOnly = false }: { readOnly?: boolean
     const category = categoryOf(editing);
     const detailed = category?.format === "resort";
     const isNew = !guide.items.some((item) => item.id === editing.id);
-    const featured = isFeatured(editing) || (isNew && detailed && !guide.items.some((item) => item.categoryId === editing.categoryId));
     const singular = category?.singular || "lugar";
     const editItem = { ...editing, kind: category?.format || editing.kind };
     const editGuide = { ...guide, items: isNew ? [...guide.items, editItem] : guide.items.map((item) => item.id === editItem.id ? editItem : item) };

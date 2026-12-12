@@ -53,11 +53,11 @@ export const livingFormats: { format: LivingFormat; label: string; help: string 
   { format: "mesa", label: "Ranking", help: "Lista numerada por nota, con un dato estrella (p. ej. “Qué pedir” o “Servicio estrella”)." },
 ];
 export const defaultLivingCategories: LivingCategory[] = [
-  { id: "resorts", label: "Resorts", singular: "Resort", title: "Para quedarse más de lo previsto.", format: "resort", detailLabel: "Ideal para", featuredId: "casa-aurelia" },
-  { id: "restaurantes", label: "Restaurantes", singular: "Restaurante", title: "Las mesas de la temporada.", format: "mesa", detailLabel: "Qué pedir", featuredId: "" },
+  { id: "resorts", label: "Resorts", singular: "Resort", title: "Para quedarse más de lo previsto.", format: "resort", detailLabel: "Ideal para", featuredId: "" },
+  { id: "restaurantes", label: "Restaurantes", singular: "Restaurante", title: "Las mesas de la temporada.", format: "resort", detailLabel: "Qué pedir", featuredId: "" },
 ];
 export function blankLivingCategory(): LivingCategory {
-  return { id: crypto.randomUUID().slice(0, 8), label: "", singular: "", title: "", format: "mesa", detailLabel: "Lo imprescindible", featuredId: "" };
+  return { id: crypto.randomUUID().slice(0, 8), label: "", singular: "", title: "", format: "resort", detailLabel: "Lo imprescindible", featuredId: "" };
 }
 
 export const livingGuideKey = "public:living-guide";
@@ -135,12 +135,16 @@ export function livingBody(blocks: LivingBlock[]) {
 
 function normalizeItem(value: any): LivingItem | null {
   if (!value || typeof value !== "object" || !value.id) return null;
-  const kind: LivingKind = value.kind === "mesa" || value.kind === "noche" ? value.kind : "resort";
-  const scores = value.scores && typeof value.scores === "object" ? value.scores : {};
+  const kind: LivingKind = value.kind === "noche" ? "noche" : "resort";
+  let scores = value.scores && typeof value.scores === "object" ? value.scores : {};
+  // Un lugar antiguo en formato ranking solo tenía una nota: se reparte entre los cuatro criterios.
+  const wasRanking = value.kind === "mesa";
+  const untouched = ["servicio", "diseno", "experiencia", "valor"].every((key) => scores[key] === undefined || Number(scores[key]) === 4.5);
+  if (wasRanking && untouched) scores = { servicio: value.score, diseno: value.score, experiencia: value.score, valor: value.score };
   return {
     id: String(value.id), slug: text(value.slug) || livingSlugify(text(value.name)) || String(value.id), categoryId: typeof value.categoryId === "string" ? value.categoryId : legacyCategoryOf(kind), kind, name: text(value.name), image: text(value.image), category: text(value.category), place: text(value.place), verdict: text(value.verdict),
     price: clampPrice(value.price), scores: { servicio: clampScore(scores.servicio), diseno: clampScore(scores.diseno), experiencia: clampScore(scores.experiencia), valor: clampScore(scores.valor) },
-    score: clampScore(value.score), idealFor: text(value.idealFor), signature: text(value.signature), date: text(value.date),
+    score: clampScore(value.score), idealFor: text(value.idealFor) || (wasRanking ? text(value.signature) : ""), signature: text(value.signature), date: text(value.date),
     status: livingStatuses.includes(value.status) ? value.status : "Abierto", body: text(value.body), location: text(value.location),
     gallery: Array.isArray(value.gallery) ? value.gallery.filter((url: unknown): url is string => typeof url === "string" && url.trim() !== "").map((url: string) => url.trim()) : [],
     updatedAt: text(value.updatedAt),
@@ -149,8 +153,8 @@ function normalizeItem(value: any): LivingItem | null {
 
 function normalizeCategory(value: any): LivingCategory | null {
   if (!value || typeof value !== "object" || !text(value.id).trim() || !text(value.label).trim()) return null;
-  const format: LivingFormat = value.format === "resort" ? "resort" : "mesa";
-  return { id: text(value.id).trim(), label: text(value.label).trim(), singular: text(value.singular).trim() || text(value.label).trim(), title: text(value.title), format, detailLabel: text(value.detailLabel) || (format === "resort" ? "Ideal para" : "Lo imprescindible"), featuredId: text(value.featuredId) };
+  const format: LivingFormat = "resort"; // todas las categorías se muestran como reseña detallada
+  return { id: text(value.id).trim(), label: text(value.label).trim(), singular: text(value.singular).trim() || text(value.label).trim(), title: text(value.title), format, detailLabel: text(value.detailLabel) || "Ideal para", featuredId: text(value.featuredId) };
 }
 
 /**
@@ -182,11 +186,10 @@ export type LivingSection = { category: LivingCategory; cover: LivingItem | null
  * en los rankings, por nota.
  */
 export function arrangeLivingGuide(guide: LivingGuide): LivingSection[] {
-  const byScore = (a: LivingItem, b: LivingItem) => livingScoreOf(b) - livingScoreOf(a);
   return guide.categories.map((category) => {
     const items = guide.items.filter((item) => item.categoryId === category.id);
-    if (category.format === "mesa") return { category, cover: null, items: [...items].sort(byScore), count: items.length };
-    const cover = items.find((item) => item.id === category.featuredId) || items[0] || null;
+    // LIGHT Pick: solo si el equipo lo ha marcado; si no, todos los lugares son iguales.
+    const cover = items.find((item) => item.id === category.featuredId) || null;
     return { category, cover, items: items.filter((item) => item !== cover), count: items.length };
   }).filter((section) => section.count > 0);
 }

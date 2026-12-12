@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { SiteFooter } from "@/components/EditorialPageLayout";
 import LivingHeader from "@/components/LivingHeader";
-import { GuideImage, LivingCover, LivingRank, LivingReview } from "@/components/LivingCards";
-import { arrangeLivingGuide, livingAnchor, useLivingGuide } from "@/lib/living";
+import { GuideImage, LivingCover, LivingReview } from "@/components/LivingCards";
+import { arrangeLivingGuide, useLivingGuide } from "@/lib/living";
 import { fetchPublishedArticleSummaries, type EditorialArticle } from "@/lib/editorial";
 
 /* LIGHT Living — The Guide: los mejores lugares de la ciudad, por categorías que el equipo crea
@@ -25,7 +25,8 @@ export default function LivingPage() {
   // Si se borra la categoría filtrada, vuelve a “Todo”.
   useEffect(() => { if (filter !== "todo" && filter !== "historias" && !sections.some((section) => section.category.id === filter)) setFilter("todo"); }, [filter, sections]);
   const show = (id: string) => filter === "todo" || filter === id;
-  const hasDetailed = sections.some((section) => section.category.format === "resort");
+  const shownSections = sections.filter((section) => show(section.category.id));
+  const hasDetailed = sections.length > 0;
   const names = sections.map((section) => section.category.label.toLowerCase());
   const dek = names.length ? `${names.length > 1 ? `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}` : names[0]} seleccionados y puntuados por el equipo de LIGHT.` : "Lugares seleccionados y puntuados por el equipo de LIGHT.";
 
@@ -38,7 +39,7 @@ export default function LivingPage() {
           <p className="lg-hero__kicker" data-edit-field="kicker">{banner.kicker}</p>
           <h1 data-edit-field="title"><HeroText value={banner.title} /></h1>
           <p className="lg-hero__dek" data-edit-field="dek">{banner.dek || `${dek.charAt(0).toUpperCase() + dek.slice(1)} Pocos lugares, elegidos con calma.`}</p>
-          {sections.length > 0 && <div className="lg-hero__index">{sections.map((section, index) => <a href={`#${livingAnchor(section.category)}`} key={section.category.id}><span>{String(index + 1).padStart(2, "0")}</span> {section.category.label}</a>)}</div>}
+          {sections.length > 0 && <div className="lg-hero__index">{sections.map((section, index) => <a href="#guia" onClick={() => setFilter(section.category.id)} key={section.category.id}><span>{String(index + 1).padStart(2, "0")}</span> {section.category.label}</a>)}</div>}
         </div>
       </section>
 
@@ -47,12 +48,11 @@ export default function LivingPage() {
         {[["todo", "Todo"], ...sections.map((section) => [section.category.id, section.category.label]), ...(stories.length ? [["historias", "Historias"]] : [])].map(([id, label]) => <button type="button" key={id} className={filter === id ? "is-active" : ""} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}
       </nav>}
 
-      {sections.map((section, index) => show(section.category.id) && <section className={`lg-section${section.category.format === "mesa" ? " lg-section--tables" : ""}`} id={livingAnchor(section.category)} key={section.category.id}>
-        <header className="lg-section__head"><p className="eyebrow">{String(index + 1).padStart(2, "0")} / {section.category.label}</p><h2>{section.category.title || section.category.label}</h2><span>{section.category.format === "mesa" ? "Ranking LIGHT" : `${section.count} ${section.count === 1 ? "lugar reseñado" : "lugares reseñados"}`}</span></header>
-        {section.category.format === "mesa"
-          ? <ol className="lg-ranking">{section.items.map((item, position) => <LivingRank item={item} position={position + 1} detailLabel={section.category.detailLabel} key={item.id} />)}</ol>
-          : <>{section.cover && <LivingCover item={section.cover} detailLabel={section.category.detailLabel} />}{section.items.length > 0 && <div className="lg-grid">{section.items.map((item) => <LivingReview item={item} detailLabel={section.category.detailLabel} key={item.id} />)}</div>}</>}
-      </section>)}
+      {sections.length > 0 && <section className="lg-section lg-section--flow" id="guia">
+        {/* Un solo bloque: sin cabeceras ni separaciones entre categorías. La categoría va en cada tarjeta. */}
+        {shownSections.flatMap((section) => section.cover ? [<LivingCover item={section.cover} category={section.category.singular} detailLabel={section.category.detailLabel} key={`pick-${section.cover.id}`} />] : [])}
+        <div className="lg-grid">{shownSections.flatMap((section) => section.items.map((item) => <LivingReview item={item} category={section.category.singular} detailLabel={section.category.detailLabel} key={item.id} />))}</div>
+      </section>}
 
       {sections.length === 0 && <section className="lg-section"><header className="lg-section__head"><p className="eyebrow">The Guide</p><h2>La guía se está <em>preparando.</em></h2></header></section>}
 

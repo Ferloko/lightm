@@ -23,14 +23,14 @@ function ItemLink({ item, linked, className, children, label }: { item: LivingIt
   return linked ? <Link className={className} href={livingHref(item)} aria-label={label}>{children}</Link> : <span className={className}>{children}</span>;
 }
 /** detailLabel: el “dato estrella” que define cada categoría (Ideal para, Qué pedir, Servicio estrella…). */
-type CardProps = { item: LivingItem; linked?: boolean; detailLabel?: string };
+type CardProps = { item: LivingItem; linked?: boolean; detailLabel?: string; category?: string };
 
 /** El resort destacado: “LIGHT Pick · N.º 1”. */
-export function LivingCover({ item, linked = true, detailLabel = "Ideal para" }: CardProps) {
+export function LivingCover({ item, linked = true, detailLabel = "Ideal para", category }: CardProps) {
   return <article className="lg-cover" id={item.id}>
     <ItemLink item={item} linked={linked} className="lg-cover__media" label={`Abrir ${item.name}`}><GuideImage src={item.image} alt={item.name} /><span className="lg-badge">LIGHT Pick · N.º 1</span></ItemLink>
     <div className="lg-cover__body">
-      <p className="lg-meta">{meta(item.category, item.place)}</p>
+      <p className="lg-meta">{meta(category || "", item.category, item.place)}</p>
       <h3><ItemLink item={item} linked={linked}>{item.name || "Nombre del lugar"}</ItemLink></h3>
       <Rating value={livingOverall(item.scores)} size="lg" />
       {item.verdict && <blockquote>“{item.verdict}”</blockquote>}
@@ -41,10 +41,10 @@ export function LivingCover({ item, linked = true, detailLabel = "Ideal para" }:
   </article>;
 }
 
-export function LivingReview({ item, linked = true, detailLabel = "Ideal para" }: CardProps) {
+export function LivingReview({ item, linked = true, detailLabel = "Ideal para", category }: CardProps) {
   return <article className="lg-review" id={item.id}>
     <ItemLink item={item} linked={linked} className="lg-review__media" label={`Abrir ${item.name}`}><GuideImage src={item.image} alt={item.name} /><span className="lg-review__score"><Rating value={livingOverall(item.scores)} size="sm" /></span></ItemLink>
-    <p className="lg-meta">{meta(item.category, item.place)}</p>
+    <p className="lg-meta">{meta(category || "", item.category, item.place)}</p>
     <h3><ItemLink item={item} linked={linked}>{item.name || "Nombre del lugar"}</ItemLink></h3>
     <p className="lg-review__verdict">{item.verdict}</p>
     <dl className="lg-scores lg-scores--compact">{livingCriteria.map(([key, label]) => <div key={key}><dt>{label}</dt><dd><span><i style={{ width: `${(item.scores[key] / 5) * 100}%` }} /></span></dd></div>)}</dl>
