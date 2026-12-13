@@ -3,8 +3,8 @@ import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Eye, FolderPlus, Heading, 
 import { FullscreenPreview, keepLinksInPlace } from "@/components/PagePreview";
 import LivingHeader from "@/components/LivingHeader";
 import { LivingItemView } from "@/pages/LivingItemPage";
-import { LivingCover, LivingRank, LivingReview, Rating } from "@/components/LivingCards";
-import { blankLivingCategory, blankLivingItem, livingCategoryOf, livingCriteria, livingFormats, livingBlocks, livingBody, livingHref, livingSlugify, uniqueLivingSlug, livingScoreOf, saveLivingGuide, useLivingGuide, type LivingBlock, type LivingCategory, type LivingGuide, type LivingItem, type LivingPrice } from "@/lib/living";
+import { Rating } from "@/components/LivingCards";
+import { blankLivingCategory, blankLivingItem, isLivingPick, livingPickCategories, livingCategoryOf, livingFormats, livingBlocks, livingBody, livingHref, livingSlugify, uniqueLivingSlug, livingScoreOf, saveLivingGuide, useLivingGuide, type LivingBlock, type LivingCategory, type LivingGuide, type LivingItem, type LivingPrice } from "@/lib/living";
 import { describeError, supabase } from "@/lib/supabase";
 
 const NONE = "__none__";
@@ -14,7 +14,12 @@ function CategoriesPanel({ guide, readOnly, onSave, onClose }: { guide: LivingGu
   const [draft, setDraft] = useState<LivingCategory[]>(guide.categories);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const dirty = JSON.stringify(draft) !== JSON.stringify(guide.categories);
+  // Los destacados se editan desde las fichas, incluso con este panel abierto.
+  const currentDraft = draft.map(category => ({
+    ...category,
+    featuredId: guide.categories.find(entry => entry.id === category.id)?.featuredId || "",
+  }));
+  const dirty = JSON.stringify(currentDraft) !== JSON.stringify(guide.categories);
   const count = (id: string) => guide.items.filter((item) => item.categoryId === id).length;
   const update = (id: string, patch: Partial<LivingCategory>) => setDraft((list) => list.map((category) => category.id === id ? { ...category, ...patch } : category));
   const move = (index: number, direction: -1 | 1) => setDraft((list) => { const target = index + direction; if (target < 0 || target >= list.length) return list; const next = [...list]; [next[index], next[target]] = [next[target], next[index]]; return next; });
@@ -24,21 +29,21 @@ function CategoriesPanel({ guide, readOnly, onSave, onClose }: { guide: LivingGu
     setDraft((list) => list.filter((item) => item.id !== category.id));
   };
   const save = async () => {
-    const cleaned = draft.map((category) => ({ ...category, label: category.label.trim(), singular: category.singular.trim() || category.label.trim(), title: category.title.trim(), detailLabel: category.detailLabel.trim() || (category.format === "resort" ? "Ideal para" : "Lo imprescindible") }));
+    const cleaned = currentDraft.map((category) => ({ ...category, label: category.label.trim(), singular: category.singular.trim() || category.label.trim(), title: category.title.trim(), detailLabel: category.detailLabel.trim() || (category.format === "resort" ? "Ideal para" : "Lo imprescindible") }));
     if (cleaned.some((category) => !category.label)) { setError("Cada categoría necesita un nombre."); return; }
     setSaving(true); setError("");
     try { await onSave(cleaned); onClose(); } catch (cause) { setError(`No se pudo guardar: ${describeError(cause)}`); } finally { setSaving(false); }
   };
   return <section className="living-categories" aria-label="Categorías de Living">
-    <header><div><p className="eyebrow">The Guide</p><h3>Categorías</h3><p>Cada categoría es una sección de la hoja Living, en este orden. Las que no tienen lugares no se muestran.</p></div><button type="button" className="admin-secondary" onClick={() => { if (!dirty || window.confirm("¿Descartar los cambios en las categorías?")) onClose(); }}>Cerrar</button></header>
+    <header><div><p className="eyebrow">The Guide</p><h3>Categorías</h3><p>Las categorías ordenan las reseñas de la guía y sirven para filtrarlas. Las vacías quedan ocultas.</p></div><button type="button" className="admin-secondary" onClick={() => { if (!dirty || window.confirm("¿Descartar los cambios en las categorías?")) onClose(); }}>Cerrar</button></header>
     <fieldset className="admin-fieldset" disabled={readOnly}>
       <ol className="living-categories__list">{draft.map((category, index) => <li key={category.id}>
         <span className="living-categories__index">{String(index + 1).padStart(2, "0")}</span>
         <div className="living-categories__fields">
           <label>Nombre (plural)<input value={category.label} onChange={(event) => update(category.id, { label: event.target.value })} placeholder="Peluquerías" /></label>
           <label>Singular<input value={category.singular} onChange={(event) => update(category.id, { singular: event.target.value })} placeholder="Peluquería" /></label>
-          <label className="living-categories__wide">Titular de la sección<input value={category.title} onChange={(event) => update(category.id, { title: event.target.value })} placeholder="Manos expertas y buen ojo." /></label>
-          <label>Formato<select value={category.format} onChange={(event) => update(category.id, { format: event.target.value as LivingCategory["format"] })}>{livingFormats.map((format) => <option key={format.format} value={format.format}>{format.label}</option>)}</select><small>{livingFormats.find((format) => format.format === category.format)?.help}</small></label>
+          <label className="living-categories__wide">Titular al filtrar<input value={category.title} onChange={(event) => update(category.id, { title: event.target.value })} placeholder="Manos expertas y buen ojo." /></label>
+          <label>Puntuación<select value={category.format} onChange={(event) => update(category.id, { format: event.target.value as LivingCategory["format"] })}>{livingFormats.map((format) => <option key={format.format} value={format.format}>{format.label}</option>)}</select><small>{livingFormats.find((format) => format.format === category.format)?.help}</small></label>
           <label>Dato estrella<input value={category.detailLabel} onChange={(event) => update(category.id, { detailLabel: event.target.value })} placeholder={category.format === "resort" ? "Ideal para" : "Servicio estrella"} /><small>Se muestra en cada lugar: “Qué pedir”, “Servicio estrella”…</small></label>
         </div>
         <div className="living-categories__actions"><span>{count(category.id)} {count(category.id) === 1 ? "lugar" : "lugares"}</span><button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Subir"><ArrowUp size={13} /></button><button type="button" onClick={() => move(index, 1)} disabled={index === draft.length - 1} aria-label="Bajar"><ArrowDown size={13} /></button><button type="button" onClick={() => remove(category)} aria-label={`Borrar ${category.label}`}><Trash2 size={13} /></button></div>
@@ -65,13 +70,14 @@ export default function LivingManager({ readOnly = false }: { readOnly?: boolean
   const paperRef = useRef<HTMLDivElement>(null);
 
   const categoryOf = (item: LivingItem) => livingCategoryOf(guide, item);
-  const coverOf = (category: LivingCategory) => { const items = guide.items.filter((item) => item.categoryId === category.id); return items.find((item) => item.id === category.featuredId) || items[0] || null; };
-  const isFeatured = (item: LivingItem) => { const category = categoryOf(item); return Boolean(category && category.format === "resort" && coverOf(category)?.id === item.id); };
+  const [pickOverride, setPickOverride] = useState<boolean | null>(null);
+  const isFeatured = (item: LivingItem) => isLivingPick(categoryOf(item), item);
   const counts = useMemo(() => { const result: Record<string, number> = {}; guide.items.forEach((item) => { const key = item.categoryId && guide.categories.some((category) => category.id === item.categoryId) ? item.categoryId : NONE; result[key] = (result[key] || 0) + 1; }); return result; }, [guide]);
   useEffect(() => { if (filter !== "todo" && filter !== NONE && !guide.categories.some((category) => category.id === filter)) setFilter("todo"); }, [filter, guide.categories]);
   const visible = guide.items.filter((item) => (filter === "todo" || (filter === NONE ? !categoryOf(item) : item.categoryId === filter)) && `${item.name} ${item.category} ${item.place} ${item.verdict}`.toLowerCase().includes(query.trim().toLowerCase()));
-  const open = (item: LivingItem) => { const normalized = { ...item, body: livingBody(livingBlocks(item.body)) }; setEditing(normalized); setOriginal(JSON.stringify(normalized)); setBlockState(livingBlocks(item.body)); setNotice(""); };
-  const dirty = editing ? JSON.stringify(editing) !== original : false;
+  const open = (item: LivingItem) => { const normalized = { ...item, body: livingBody(livingBlocks(item.body)) }; setPickOverride(null); setEditing(normalized); setOriginal(JSON.stringify(normalized)); setBlockState(livingBlocks(item.body)); setNotice(""); };
+  const featured = editing ? pickOverride ?? isFeatured(editing) : false;
+  const dirty = editing ? JSON.stringify(editing) !== original || featured !== isFeatured(editing) : false;
   const close = () => { if (dirty && !readOnly && !window.confirm("Hay cambios sin guardar en este lugar. ¿Salir de todos modos?")) return; setEditing(null); setNotice(""); };
   const update = (patch: Partial<LivingItem>) => setEditing((current) => current ? { ...current, ...patch } : current);
   const setBlocks = (next: LivingBlock[]) => { setBlockState(next); update({ body: livingBody(next) }); };
@@ -81,7 +87,7 @@ export default function LivingManager({ readOnly = false }: { readOnly?: boolean
     setBlocks([...blocks, block]);
     window.requestAnimationFrame(() => { const element = paperRef.current?.querySelector<HTMLElement>(`[data-block-index="${index}"]`); element?.scrollIntoView({ behavior: "smooth", block: "center" }); (element?.querySelector("textarea, input") as HTMLElement | null)?.focus({ preventScroll: true }); element?.querySelector<HTMLButtonElement>(".image-url-frame__trigger")?.click(); });
   };
-  const savedNotice = (what: string) => supabase ? `${what} Ya lo ve todo el equipo y el público.` : `${what} (guardado en este navegador de demostración).`;
+  const savedNotice = (what: string) => supabase ? what : `${what} (guardado en este navegador de demostración).`;
 
   const persist = async (next: LivingGuide) => { await saveLivingGuide(next); setGuide(next); };
   const saveCategories = async (categories: LivingCategory[]) => {
@@ -98,32 +104,34 @@ export default function LivingManager({ readOnly = false }: { readOnly?: boolean
     const next = { ...named, slug: uniqueLivingSlug(named, guide.items), updatedAt: new Date().toISOString() };
     const exists = guide.items.some((item) => item.id === next.id);
     setSaving(true);
-    try { await persist({ ...guide, items: exists ? guide.items.map((item) => item.id === next.id ? next : item) : [...guide.items, next] }); setEditing(next); setOriginal(JSON.stringify(next)); setNotice(savedNotice(category ? "Guardado." : "Guardado sin categoría (no se publica).")); }
+    try { await persist({ ...guide, categories: livingPickCategories(guide.categories, next, featured), items: exists ? guide.items.map((item) => item.id === next.id ? next : item) : [...guide.items, next] }); setPickOverride(null); setEditing(next); setOriginal(JSON.stringify(next)); setNotice(savedNotice(category ? "Guardado." : "Guardado sin categoría (no se publica).")); }
     catch (error) { setNotice(`No se pudo guardar: ${describeError(error)}`); }
     finally { setSaving(false); }
   };
   const toggleFeatured = async (item: LivingItem) => {
     const category = categoryOf(item);
-    if (!category || category.format !== "resort") return;
-    const featuredId = category.featuredId === item.id ? "" : item.id;
-    try { await persist({ ...guide, categories: guide.categories.map((entry) => entry.id === category.id ? { ...entry, featuredId } : entry) }); setNotice(featuredId ? savedNotice(`“${item.name}” es ahora el LIGHT Pick · N.º 1 de ${category.label}.`) : `“${item.name}” ya no está destacado: se muestra el primero de la lista.`); }
-    catch (error) { setNotice(`No se pudo destacar: ${describeError(error)}`); }
+    if (!category || saving) return;
+    const selected = !isFeatured(item);
+    setSaving(true);
+    try {
+      await persist({ ...guide, categories: livingPickCategories(guide.categories, item, selected) });
+      setNotice(savedNotice(selected ? `“${item.name}” es el LIGHT Pick de ${category.label}.` : `${category.label} queda sin LIGHT Pick.`));
+    } catch (error) { setNotice(`No se pudo destacar: ${describeError(error)}`); }
+    finally { setSaving(false); }
   };
   const remove = async (item: LivingItem) => {
     if (!window.confirm(`¿Eliminar “${item.name || "Sin nombre"}” de Living?`)) return;
-    try { await persist({ ...guide, items: guide.items.filter((current) => current.id !== item.id), categories: guide.categories.map((category) => category.featuredId === item.id ? { ...category, featuredId: "" } : category) }); if (editing?.id === item.id) setEditing(null); setNotice("Lugar eliminado."); }
+    try { await persist({ ...guide, items: guide.items.filter((current) => current.id !== item.id), categories: livingPickCategories(guide.categories, item, false) }); if (editing?.id === item.id) setEditing(null); setNotice("Lugar eliminado."); }
     catch (error) { setNotice(`No se pudo eliminar: ${describeError(error)}`); }
   };
   const newItem = () => open(blankLivingItem(guide.categories.find((category) => category.id === filter) || guide.categories[0] || null));
 
   if (editing) {
     const category = categoryOf(editing);
-    const detailed = category?.format === "resort";
     const isNew = !guide.items.some((item) => item.id === editing.id);
-    const featured = isFeatured(editing) || (isNew && detailed && !guide.items.some((item) => item.categoryId === editing.categoryId));
     const singular = category?.singular || "lugar";
     const editItem = { ...editing, kind: category?.format || editing.kind };
-    const editGuide = { ...guide, items: isNew ? [...guide.items, editItem] : guide.items.map((item) => item.id === editItem.id ? editItem : item) };
+    const editGuide = { ...guide, categories: livingPickCategories(guide.categories, editItem, featured), items: isNew ? [...guide.items, editItem] : guide.items.map((item) => item.id === editItem.id ? editItem : item) };
     const editCategory: LivingCategory = category || { id: "", label: "Sin categoría", singular: "Lugar", title: "", format: editing.kind === "resort" ? "resort" : "mesa", detailLabel: editing.kind === "resort" ? "Ideal para" : "Lo imprescindible", featuredId: "" };
     return <section className="runway-studio runway-studio--edit place-studio">
       <header className="runway-studio__head">
@@ -134,26 +142,30 @@ export default function LivingManager({ readOnly = false }: { readOnly?: boolean
       <div className="place-editor">
         <div className="place-editor__controls">
           <fieldset className="admin-fieldset place-editor__fields" disabled={readOnly}>
-            <label>Categoría<select value={category ? editing.categoryId : NONE} onChange={(event) => { const next = guide.categories.find((entry) => entry.id === event.target.value); update({ categoryId: next?.id || "", kind: next?.format || editing.kind }); }}>{guide.categories.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}<option value={NONE}>Sin categoría (no se publica)</option></select></label>
+            <label>Categoría<select value={category ? editing.categoryId : NONE} onChange={(event) => { const next = guide.categories.find((entry) => entry.id === event.target.value); setPickOverride(null); update({ categoryId: next?.id || "", kind: next?.format || editing.kind }); }}>{guide.categories.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}<option value={NONE}>Sin categoría (no se publica)</option></select></label>
+            {category && <label className="place-editor__pick">
+              <input type="checkbox" checked={featured} onChange={event => setPickOverride(event.target.checked)} />
+              LIGHT Pick
+            </label>}
             <label>Dirección<span className="living-sheet__slug"><b>/living/</b><input value={editing.slug} onChange={(event) => update({ slug: event.target.value.toLowerCase().replace(/\s+/g, "-") })} placeholder={livingSlugify(editing.name) || "con-el-nombre"} /></span></label>
             <div className="place-editor__add"><span>Añadir a la reseña</span><div><button type="button" onClick={() => addBlock({ type: "text", text: "" })}><Type size={14} /> Párrafo</button><button type="button" onClick={() => addBlock({ type: "heading", text: "" })}><Heading size={14} /> Subtítulo</button><button type="button" onClick={() => addBlock({ type: "image", src: "", caption: "" })}><ImagePlus size={14} /> Imagen</button><button type="button" onClick={() => addBlock({ type: "quote", text: "" })}><Quote size={14} /> Cita</button></div></div>
           </fieldset>
           {category ? <button type="button" className="admin-secondary place-editor__preview" onClick={() => setCleanPreview(true)}><Eye size={14} /> Vista previa limpia</button> : <p className="living-sheet__note">Sin categoría: no se publica hasta que le asignes una.</p>}
         </div>
-        <p className="place-editor__hint">{readOnly ? "Solo lectura." : "Haz clic en cualquier texto o imagen de la hoja para cambiarlo. Los bloques de la reseña se suben, bajan o quitan con la barra que aparece al pasar el ratón."}</p>
+        <p className="place-editor__hint">{featured && category?.featuredId && !isFeatured(editing) ? "Al guardar, esta reseña sustituirá al LIGHT Pick actual de la categoría." : readOnly ? "Solo lectura." : "Haz clic en cualquier texto o imagen de la hoja para cambiarlo. Los bloques de la reseña se suben, bajan o quitan con la barra que aparece al pasar el ratón."}</p>
         <div className="place-editor__paper" onClickCapture={keepLinksInPlace} ref={paperRef}>
           <div className="site-shell living-page living-guide lgd"><LivingItemView guide={editGuide} item={editItem} category={editCategory} edit={readOnly ? undefined : { update, blocks, setBlocks }} /></div>
         </div>
       </div>
       {cleanPreview && category && <FullscreenPreview onClose={() => setCleanPreview(false)}><div className="site-shell living-page living-guide lgd"><LivingHeader /><LivingItemView guide={editGuide} item={editItem} category={category} /></div></FullscreenPreview>}
-      {!readOnly && <footer className="runway-studio__savebar"><span className={dirty ? "is-dirty" : ""}>{notice || (dirty ? "Cambios sin guardar" : "Todo guardado")}</span><div>{!isNew && detailed && <button className="admin-secondary" type="button" onClick={() => void toggleFeatured(editing)}><Star size={14} fill={category?.featuredId === editing.id ? "currentColor" : "none"} /> {category?.featuredId === editing.id ? "Quitar destacado" : "Destacar"}</button>}<button className="admin-secondary" type="button" onClick={close}>Cerrar</button><button className="admin-primary" type="button" onClick={() => void save()} disabled={saving || !dirty}><Save size={15} /> {saving ? "Guardando…" : "Guardar"}</button></div></footer>}
+      {!readOnly && <footer className="runway-studio__savebar"><span className={dirty ? "is-dirty" : ""}>{notice || (dirty ? "Cambios sin guardar" : "Todo guardado")}</span><div><button className="admin-secondary" type="button" onClick={close}>Cerrar</button><button className="admin-primary" type="button" onClick={() => void save()} disabled={saving || !dirty}><Save size={15} /> {saving ? "Guardando…" : "Guardar"}</button></div></footer>}
     </section>;
   }
 
   const tabs: [string, string][] = [["todo", `Todo · ${guide.items.length}`], ...guide.categories.map((category) => [category.id, `${category.label || "Sin nombre"} · ${counts[category.id] || 0}`] as [string, string]), ...(counts[NONE] ? [[NONE, `Sin categoría · ${counts[NONE]}`] as [string, string]] : [])];
   return <section className="runway-studio">
     <header className="runway-studio__head runway-studio__head--list">
-      <div><p className="eyebrow">LIGHT / Living</p><h2>The Guide.</h2><p className="runway-studio__dek">La guía de los mejores lugares de la ciudad. Crea las categorías que necesites (restaurantes, locales, peluquerías…): cada una es una sección de la hoja Living. Los eventos van en la hoja Eventos.</p></div>
+      <div><p className="eyebrow">LIGHT / Living</p><h2>The Guide.</h2><p className="runway-studio__dek">Asigna una categoría para incluir la reseña en la guía. Puedes elegir un LIGHT Pick por categoría o dejarla sin destacado.</p></div>
       <div className="living-studio__add"><button className="admin-secondary" type="button" onClick={() => setShowCategories((value) => !value)} aria-expanded={showCategories}><Settings2 size={15} /> Categorías · {guide.categories.length}</button>{!readOnly && <button className="admin-primary" type="button" onClick={newItem}><Plus size={15} /> Nuevo lugar</button>}</div>
     </header>
     {showCategories && <CategoriesPanel guide={guide} readOnly={readOnly} onSave={saveCategories} onClose={() => setShowCategories(false)} />}
@@ -165,9 +177,9 @@ export default function LivingManager({ readOnly = false }: { readOnly?: boolean
     {notice && <p className="admin-notice" role="status">{notice}</p>}
     {filter === NONE && <p className="living-sheet__note">Estos lugares no se publican. Ábrelos para asignarles una categoría o elimínalos.</p>}
     {visible.length ? <div className="runway-studio__grid living-studio__grid">{visible.map((item) => { const category = categoryOf(item); const featured = isFeatured(item); return <article className={`runway-card-admin living-card-admin${featured ? " is-featured" : ""}${category ? "" : " is-unpublished"}`} key={item.id}>
-      <button type="button" className="runway-card-admin__cover" onClick={() => open(item)} aria-label={`${readOnly ? "Ver" : "Editar"} ${item.name}`}>{item.image ? <img src={item.image} alt="" loading="lazy" /> : <span className="runway-card-admin__empty"><ImageOff size={20} /></span>}{featured && <span className="lg-badge">LIGHT Pick · N.º 1</span>}<span className="runway-card-admin__season">{category ? category.singular : "Sin categoría · no se publica"}{item.place || item.category ? ` · ${item.place || item.category}` : ""}</span></button>
+      <button type="button" className="runway-card-admin__cover" onClick={() => open(item)} aria-label={`${readOnly ? "Ver" : "Editar"} ${item.name}`}>{item.image ? <img src={item.image} alt="" loading="lazy" /> : <span className="runway-card-admin__empty"><ImageOff size={20} /></span>}{featured && <span className="lg-badge">LIGHT Pick</span>}<span className="runway-card-admin__season">{category ? category.singular : "Sin categoría · no se publica"}{item.place || item.category ? ` · ${item.place || item.category}` : ""}</span></button>
       <div className="runway-card-admin__body"><h3>{item.name || "Sin nombre"}</h3><div className="living-card-admin__rating"><Rating value={livingScoreOf(item)} size="sm" /></div>{item.verdict && <p>{item.verdict}</p>}</div>
-      <div className="runway-card-admin__actions"><button type="button" onClick={() => open(item)}><Pencil size={13} /> {readOnly ? "Ver" : "Editar"}</button>{!readOnly && category?.format === "resort" && <button type="button" className={category.featuredId === item.id ? "is-on" : ""} onClick={() => void toggleFeatured(item)} title={category.featuredId === item.id ? "Quitar destacado" : "Destacar como LIGHT Pick · N.º 1"} aria-pressed={category.featuredId === item.id}><Star size={13} fill={category.featuredId === item.id ? "currentColor" : "none"} /> {category.featuredId === item.id ? "Destacado" : "Destacar"}</button>}{category && <a href={livingHref(item)} target="_blank" rel="noreferrer" aria-label={`Abrir la hoja de ${item.name}`}><ArrowUpRight size={14} /></a>}{!readOnly && <button type="button" onClick={() => void remove(item)} aria-label={`Eliminar ${item.name}`}><Trash2 size={13} /></button>}</div>
+      <div className="runway-card-admin__actions"><button type="button" onClick={() => open(item)}><Pencil size={13} /> {readOnly ? "Ver" : "Editar"}</button>{!readOnly && category && <button type="button" disabled={saving} className={featured ? "is-on" : ""} onClick={() => void toggleFeatured(item)} title={featured ? "Quitar destacado" : "Destacar como LIGHT Pick"} aria-pressed={featured}><Star size={13} fill={featured ? "currentColor" : "none"} /> {featured ? "Quitar destacado" : "Destacar"}</button>}{category && <a href={livingHref(item)} target="_blank" rel="noreferrer" aria-label={`Abrir la hoja de ${item.name}`}><ArrowUpRight size={14} /></a>}{!readOnly && <button type="button" onClick={() => void remove(item)} aria-label={`Eliminar ${item.name}`}><Trash2 size={13} /></button>}</div>
     </article>; })}</div> : <p className="runway-studio__empty">{guide.items.length ? "Nada coincide con la búsqueda." : "Todavía no hay lugares en Living."}</p>}
   </section>;
 }

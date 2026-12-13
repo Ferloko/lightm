@@ -41,23 +41,23 @@ export type LivingItem = {
 
 /**
  * Categorías de la guía, creadas y borradas por el equipo en Dashboard → Living.
- * `format` decide cómo se ve en la hoja: "resort" = reseña detallada (cuatro criterios y un
- * lugar destacado arriba); "mesa" = ranking por nota con un dato estrella (`detailLabel`).
+ * El formato solo determina cómo se puntúa y qué dato se muestra en la reseña.
+ * Se mantienen las claves históricas para conservar las notas ya publicadas.
  */
 export type LivingFormat = "resort" | "mesa";
 export type LivingCategory = { id: string; label: string; singular: string; title: string; format: LivingFormat; detailLabel: string; featuredId: string };
 export type LivingGuide = { categories: LivingCategory[]; items: LivingItem[]; featuredId: string; updatedAt: string };
 
 export const livingFormats: { format: LivingFormat; label: string; help: string }[] = [
-  { format: "resort", label: "Reseña detallada", help: "Cuatro criterios (servicio, diseño, experiencia, valor), un lugar destacado grande y tarjetas." },
-  { format: "mesa", label: "Ranking", help: "Lista numerada por nota, con un dato estrella (p. ej. “Qué pedir” o “Servicio estrella”)." },
+  { format: "resort", label: "Reseña detallada", help: "Servicio, diseño, experiencia y valor. La nota es la media de los cuatro criterios." },
+  { format: "mesa", label: "Reseña con nota única", help: "Una nota global sobre cinco. Se presenta con la misma tarjeta de reseña." },
 ];
 export const defaultLivingCategories: LivingCategory[] = [
-  { id: "resorts", label: "Resorts", singular: "Resort", title: "Para quedarse más de lo previsto.", format: "resort", detailLabel: "Ideal para", featuredId: "casa-aurelia" },
+  { id: "resorts", label: "Resorts", singular: "Resort", title: "Para quedarse más de lo previsto.", format: "resort", detailLabel: "Ideal para", featuredId: "" },
   { id: "restaurantes", label: "Restaurantes", singular: "Restaurante", title: "Las mesas de la temporada.", format: "mesa", detailLabel: "Qué pedir", featuredId: "" },
 ];
 export function blankLivingCategory(): LivingCategory {
-  return { id: crypto.randomUUID().slice(0, 8), label: "", singular: "", title: "", format: "mesa", detailLabel: "Lo imprescindible", featuredId: "" };
+  return { id: crypto.randomUUID().slice(0, 8), label: "", singular: "", title: "", format: "resort", detailLabel: "Ideal para", featuredId: "" };
 }
 
 export const livingGuideKey = "public:living-guide";
@@ -161,7 +161,7 @@ export function normalizeLivingGuide(value: unknown): LivingGuide {
   if (!value || typeof value !== "object" || !Array.isArray((value as LivingGuide).items)) return defaultLivingGuide;
   const raw = value as Partial<LivingGuide>;
   const legacy = !Array.isArray(raw.categories);
-  const categories = legacy ? defaultLivingCategories.map((category) => category.id === "resorts" ? { ...category, featuredId: text(raw.featuredId) || category.featuredId } : category) : (raw.categories || []).map(normalizeCategory).filter((category): category is LivingCategory => Boolean(category));
+  const categories = legacy ? defaultLivingCategories.map((category) => category.id === "resorts" ? { ...category, featuredId: text(raw.featuredId) } : category) : (raw.categories || []).map(normalizeCategory).filter((category): category is LivingCategory => Boolean(category));
   const formatOf = new Map(categories.map((category) => [category.id, category.format]));
   const items = (raw.items || []).map(normalizeItem).filter((item): item is LivingItem => Boolean(item)).map((item) => {
     const categoryId = formatOf.has(item.categoryId) ? item.categoryId : "";
@@ -176,19 +176,26 @@ export const livingScoreOf = (item: LivingItem) => item.kind === "resort" ? livi
 
 export type LivingSection = { category: LivingCategory; cover: LivingItem | null; items: LivingItem[]; count: number };
 
-/**
- * La guía tal como se publica: una sección por categoría con lugares, en el orden de las
- * categorías. En las de reseña detallada el destacado va primero (o el primero de la lista);
- * en los rankings, por nota.
- */
+/** Solo la selección explícita de la redacción lleva el distintivo. */
+export function isLivingPick(category: LivingCategory | null, item: LivingItem) {
+  return Boolean(category?.featuredId && category.id === item.categoryId && category.featuredId === item.id);
+}
+
+/** Una selección por categoría. Al mover un lugar, su categoría anterior queda sin Pick. */
+export function livingPickCategories(categories: LivingCategory[], item: LivingItem, selected: boolean) {
+  return categories.map(category => {
+    if (selected && category.id === item.categoryId) return { ...category, featuredId: item.id };
+    return category.featuredId === item.id ? { ...category, featuredId: "" } : category;
+  });
+}
+
+/** El orden es editorial, independiente de la puntuación. */
 export function arrangeLivingGuide(guide: LivingGuide): LivingSection[] {
-  const byScore = (a: LivingItem, b: LivingItem) => livingScoreOf(b) - livingScoreOf(a);
-  return guide.categories.map((category) => {
-    const items = guide.items.filter((item) => item.categoryId === category.id);
-    if (category.format === "mesa") return { category, cover: null, items: [...items].sort(byScore), count: items.length };
-    const cover = items.find((item) => item.id === category.featuredId) || items[0] || null;
-    return { category, cover, items: items.filter((item) => item !== cover), count: items.length };
-  }).filter((section) => section.count > 0);
+  return guide.categories.map(category => {
+    const items = guide.items.filter(item => item.categoryId === category.id);
+    const cover = items.find(item => isLivingPick(category, item)) ?? null;
+    return { category, cover, items: items.filter(item => item !== cover), count: items.length };
+  }).filter(section => section.count > 0);
 }
 export const livingAnchor = (category: Pick<LivingCategory, "id">) => `cat-${category.id}`;
 export const livingCategoryOf = (guide: LivingGuide, item: LivingItem) => guide.categories.find((category) => category.id === item.categoryId) || null;

@@ -18,7 +18,6 @@ const selectors = [
   ".masthead-grid > li",
   ".about-pillar",
   ".lg-review",
-  ".lg-rank",
   ".lg-night",
   ".archive-article-card",
 ];
