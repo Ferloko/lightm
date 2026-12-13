@@ -1,3 +1,5 @@
+import { storyHtml } from "../storyHtml";
+import { originalStory } from "../../shared/storyMetadata";
 import express, { type Express } from "express";
 import fs from "fs";
 import { type Server } from "http";
@@ -59,6 +61,14 @@ export function serveStatic(app: Express) {
   }
 
   app.use(express.static(distPath));
+
+  app.get(["/historias/:slug", originalStory.path], async (req, res, next) => {
+    try {
+      const template = await fs.promises.readFile(path.join(distPath, "index.html"), "utf8");
+      const result = await storyHtml(template, req.params.slug ?? null, req.protocol + "://" + req.get("host"));
+      res.status(result.status).set("Cache-Control", "private, no-store").type("html").send(result.html);
+    } catch (error) { next(error); }
+  });
 
   // the app's not-found page keeps a real 404 status for crawlers
   app.get("/404", (_req, res) => {

@@ -1,25 +1,20 @@
-import ArticleEngagement from "@/components/ArticleEngagement";
 import FollowLinks from "@/components/FollowLinks";
 import SiteMenuOverlay from "@/components/SiteMenuOverlay";
-import { ArrowLeft, ArrowUpRight, ChevronRight, Mail, Menu, Search, X } from "lucide-react";
+import { ArrowUpRight, Mail, Menu, Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { CSSProperties } from "react";
-import { Link, useRoute } from "wouter";
-import SiteSearch from "@/components/SiteSearch";
+import { useStoryMetadata } from "@/hooks/useStoryMetadata";
+import { originalSlug, originalStory, storySummary } from "@shared/storyMetadata";
+import { Link, Redirect, useRoute } from "wouter";
 import { fetchPublishedArticle, type EditorialArticle } from "@/lib/editorial";
-import type { PageBlock } from "@/lib/pageBlocks";
 import { ArticleSkeleton } from "@/components/EditorialSkeleton";
 import EditorialAccessLink from "@/components/EditorialAccessLink";
 import PublicArticleView from "@/components/PublicArticleView";
 import { articleKeyFromPath, useArticleReadTracking } from "@/lib/articleAnalytics";
 
-const menuItems = ["Inicio", "Moda", "Belleza", "Eventos", "Living", "Runway", "La revista", "Archivo"];
-
 export default function DynamicArticlePage() {
   const [, params] = useRoute<{ slug: string }>("/historias/:slug");
   const [article, setArticle] = useState<EditorialArticle | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
   // Lectura (50 % / final) y tiempo activo, solo cuando el artículo existe y es público.
@@ -35,26 +30,23 @@ export default function DynamicArticlePage() {
     document.addEventListener("visibilitychange", onVisible);
     return () => { active = false; document.removeEventListener("visibilitychange", onVisible); };
   }, [params?.slug]);
-  useEffect(() => { if (article) document.title = `${article.title} — LIGHT Website - Revista de estilo`; return () => { document.title = "LIGHT Website - Revista de estilo"; }; }, [article]);
+  useStoryMetadata(article ? storySummary(article.slug || article.id, article.title, article.excerpt, article.lead, article.image) : null);
   if (loading && !article) return <ArticleSkeleton />;
+  if (!article && params?.slug === originalSlug) return <Redirect to={originalStory.path} replace />;
   if (!article) return <div className="dynamic-article-empty"><p className="eyebrow">LIGHT / Página</p><h1>Esta historia todavía no existe.</h1><Link href="/" className="story-link">Volver a la revista <ArrowUpRight size={15} /></Link></div>;
-
-  const blocks = article.blocks || [];
-  const hrefForMenuItem = (item: string) => item === "Inicio" ? "/" : item === "La revista" ? "/sobre-moda" : item === "Archivo" ? "/archivo" : `/${item.toLowerCase()}`;
 
   return <div className="site-shell dynamic-article">
     <header className="site-header">
       <div className="topline">
         <button className="header-action header-action--menu" type="button" onClick={() => setMenuOpen(true)}><Menu size={20} strokeWidth={1.4} /><span>Menú</span></button>
         <p>Antes de que esté de moda, está en LIGHT</p>
-        <span className="topline__actions"><EditorialAccessLink /><button className="header-action" type="button" aria-label="Buscar" onClick={() => setSearchOpen(true)}><Search size={19} strokeWidth={1.4} /><span>Buscar</span></button></span>
+        <span className="topline__actions"><EditorialAccessLink /><button className="header-action" type="button" aria-label="Buscar" onClick={() => window.dispatchEvent(new Event("light:open-search"))}><Search size={19} strokeWidth={1.4} /><span>Buscar</span></button></span>
       </div>
       <div className="brand-row"><Link href="/" className="wordmark" aria-label="LIGHT inicio">LIGHT</Link></div>
       <nav className="main-nav" aria-label="Navegación principal"><Link href="/moda">Moda</Link><Link href="/belleza">Belleza</Link><Link href="/eventos">Eventos</Link><Link href="/living">Living</Link><Link href="/runway">Runway</Link><Link href="/sobre-moda">La revista</Link></nav>
     </header>
 
     {menuOpen && <SiteMenuOverlay onClose={() => setMenuOpen(false)} />}
-    {searchOpen && <SiteSearch onClose={() => setSearchOpen(false)} />}
 
     <PublicArticleView article={article} />
 

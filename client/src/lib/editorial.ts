@@ -141,7 +141,7 @@ function fromArticleRow(row: any): EditorialArticle {
 
 function parsePageBlocks(value: unknown): PageBlock[] {
   const blocks = typeof value === "string" ? safeJsonParse(value) : value;
-  return Array.isArray(blocks) && blocks.length > 0 ? blocks as PageBlock[] : starterBlocks();
+  return Array.isArray(blocks) ? blocks as PageBlock[] : [];
 }
 
 function safeJsonParse(value: string): unknown {
@@ -173,22 +173,33 @@ function errorText(error: unknown) { return describeError(error); }
 function isSlugConflict(error: { code?: string; message?: string } | null) { return Boolean(error && error.code === "23505" && /slug/i.test(error.message || "")); }
 
 /** Saves an article and returns it as stored (the slug may get a suffix if taken). */
-export async function saveRemoteArticle(article: EditorialArticle): Promise<EditorialArticle | null> {
-  if (!supabase) return saveDemoArticle(article) ? article : null;
+export async function saveRemoteArticle(article: EditorialArticle, previousVersion?: string): Promise<EditorialArticle | null> {
+  if (!supabase) {
+    const others = getDemoArticles().filter(item => item.id !== article.id);
+    let slug = article.slug;
+    for (let n = 2; others.some(item => item.slug === slug); n++) slug = article.slug + "-" + n;
+    const publishedAt = article.publishedAt ?? (article.status === "published" ? new Date().toISOString() : undefined);
+    const saved = { ...article, slug, publishedAt };
+    return saveDemoArticle(saved) ? saved : null;
+  }
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const { data: existing, error: lookupError } = await supabase.from("articles").select("id,published_at").eq("id", article.id).maybeSingle();
   if (lookupError) throw new Error(errorText(lookupError));
+  if (!existing && previousVersion) throw new Error("La página ya no está disponible. Vuelve al listado.");
   // published_at is owned by the database (trigger keep_article_published_at); it is only sent on first insert.
   const payload = { author_name: (article.author || "").trim() || undefined, slug: article.slug, eyebrow: article.eyebrow, title: article.title, category: article.category, excerpt: article.excerpt, lead: article.lead, reading_time: article.readingTime, reading_time_auto: article.readingTimeAuto !== false, date: article.date || null, body: article.body, page_blocks: article.blocks, cover_image_path: article.image || null, cover_caption: article.imageCaption || null, status: article.status, is_visible: article.isVisible, is_featured: article.isFeatured, featured_order: article.featuredOrder, updated_at: article.updatedAt };
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const slug = attempt === 0 ? payload.slug : `${payload.slug}-${Math.random().toString(36).slice(2, 6)}`;
     if (existing) {
       const update = { ...payload, slug, ...(article.status === "published" && !existing.published_at ? { published_at: new Date().toISOString() } : {}) };
-      const { error } = await supabase.from("articles").update(update).eq("id", article.id);
+      let query = supabase.from("articles").update(update).eq("id", article.id);
+      if (previousVersion) query = query.eq("updated_at", previousVersion);
+      const { error, data } = await query.select("updated_at,published_at").maybeSingle();
       if (isSlugConflict(error)) continue;
       if (error) throw new Error(errorText(error));
-      return { ...article, slug, publishedAt: existing.published_at || (article.status === "published" ? update.published_at : undefined) };
+      if (!data) throw new Error("La página ha cambiado o ya no puedes editarla. Conserva tus cambios y vuelve a abrirla.");
+      return { ...article, slug, updatedAt: data.updated_at, publishedAt: data.published_at || undefined };
     }
     const { data: profile, error: profileError } = await supabase.from("profiles").select("display_name").eq("id", user.id).single();
     if (profileError) throw new Error(errorText(profileError));

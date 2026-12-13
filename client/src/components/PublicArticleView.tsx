@@ -29,6 +29,7 @@ export default function PublicArticleView({ article, preview = false }: { articl
 
 export function PublicBlock({ block, blocks = [] }: { block: PageBlock; blocks?: PageBlock[] }) {
   if (block.type === "grid") { const split = Math.min(78, Math.max(22, block.gridSplit || (block.gridLayout === "left" ? 58 : 42))); return <section className={`public-grid public-grid--${block.gridLayout || "left"}`} style={{ "--grid-split": `${split}%` } as CSSProperties}><div className="public-grid__cell public-grid__cell--left">{(block.gridColumns?.left || []).map((id) => { const item = blocks.find((candidate) => candidate.id === id); return item ? <PublicBlock block={item} blocks={blocks} key={id} /> : null; })}</div><div className="public-grid__cell public-grid__cell--right">{(block.gridColumns?.right || []).map((id) => { const item = blocks.find((candidate) => candidate.id === id); return item ? <PublicBlock block={item} blocks={blocks} key={id} /> : null; })}</div></section>; }
+  if (block.type !== "divider" && !block.content.trim()) return null;
   if (block.type === "image") return <figure className={`public-block public-block--image public-block--image-${block.imageAlign || "full"}`}>{block.content && <img src={block.content} alt="" />}<figcaption>{block.caption}</figcaption></figure>;
   if (block.type === "divider") return <div className="public-block public-block--divider"><hr /></div>;
   if (block.type === "button") return <div className="public-block public-block--button">{block.content}</div>;

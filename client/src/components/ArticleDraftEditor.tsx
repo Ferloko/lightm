@@ -9,7 +9,7 @@ import { countArticleWords, formatReadingTime, isAutoReadingTime, readingMinutes
 
 const WORDS_PER_MINUTE_LABEL = `${WORDS_PER_MINUTE} palabras por minuto`;
 
-type Props = { article: EditorialArticle; canPublish: boolean; notice: string; onChange: (patch: Partial<EditorialArticle>) => void; onSaveDraft: () => void; onPublish: () => void; onBack: () => void };
+type Props = { article: EditorialArticle; canPublish: boolean; notice: string; onChange: (patch: Partial<EditorialArticle>) => void; saving: boolean; onSave: () => void; onWithdraw: () => void; onPublish: () => void; onBack: () => void };
 type GridColumn = "left" | "right";
 
 const placeholders: Partial<Record<PageBlockType, string>> = { heading: "Escribe un subtítulo…", paragraph: "Escribe el siguiente párrafo de tu historia…", quote: "Una frase que merece espacio…" };
@@ -23,7 +23,7 @@ function AutoResizeTextarea({ value, onChange, className, ...props }: TextareaHT
 function blockLabel(block: PageBlock) { return block.type === "paragraph" ? "Párrafo" : block.type === "heading" ? "Subtítulo" : block.type === "image" ? "Imagen" : block.type === "quote" ? "Cita" : block.type === "divider" ? "Separador" : block.type === "grid" ? "Cuadrícula" : "Botón"; }
 function useEscape(onEscape: () => void, active = true) { useEffect(() => { if (!active) return; const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onEscape(); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onEscape, active]); }
 
-export default function ArticleDraftEditor({ article, canPublish, notice, onChange, onSaveDraft, onPublish, onBack }: Props) {
+export default function ArticleDraftEditor({ article, canPublish, notice, onChange, saving, onSave, onWithdraw, onPublish, onBack }: Props) {
   const [gridDialogOpen, setGridDialogOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
@@ -39,13 +39,13 @@ export default function ArticleDraftEditor({ article, canPublish, notice, onChan
   const minutes = readingMinutes(words);
   const autoReading = isAutoReadingTime(article);
 
-  // Ctrl/Cmd + S saves the draft; closing the tab with unsaved changes asks first.
+  // Ctrl/Cmd + S preserves the current publication status; closing the tab with unsaved changes asks first.
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); onSaveDraft(); } };
+    const onKey = (event: KeyboardEvent) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); onSave(); } };
     const onUnload = (event: BeforeUnloadEvent) => { if (dirty) { event.preventDefault(); event.returnValue = ""; } };
     window.addEventListener("keydown", onKey); window.addEventListener("beforeunload", onUnload);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("beforeunload", onUnload); };
-  }, [dirty, onSaveDraft]);
+  }, [dirty, onSave]);
   // Newly added blocks scroll into view and receive focus.
   useEffect(() => {
     if (!focusBlockId) return;
@@ -54,7 +54,7 @@ export default function ArticleDraftEditor({ article, canPublish, notice, onChan
   }, [focusBlockId, article.blocks]);
   useEscape(() => setGridDialogOpen(false), gridDialogOpen);
 
-  const leave = () => { if (dirty && !window.confirm("Tienes cambios sin guardar. ¿Salir de todos modos?")) return; onBack(); };
+  const leave = () => { if (saving) return; if (dirty && !window.confirm("Tienes cambios sin guardar. ¿Salir de todos modos?")) return; onBack(); };
   const updateBlock = (id: string, patch: Partial<PageBlock>) => onChange({ blocks: article.blocks.map((block) => block.id === id ? { ...block, ...patch } : block) });
   const insertBlock = (block: PageBlock) => { onChange({ blocks: [...article.blocks, block] }); setFocusBlockId(block.id); };
   const addBlock = (type: PageBlockType) => insertBlock({ id: `${type}-${Date.now()}`, type, x: 0, y: 0, width: 780, height: type === "image" ? 360 : 90, content: "", caption: "", imageAlign: type === "image" ? "full" : undefined, fontSize: type === "heading" ? 38 : type === "quote" ? 28 : 17, color: "#171717" });
@@ -72,18 +72,27 @@ export default function ArticleDraftEditor({ article, canPublish, notice, onChan
 
   const renderGrid = (grid: PageBlock) => { const split = Math.min(78, Math.max(22, grid.gridSplit || (grid.gridLayout === "left" ? 58 : 42))); return <div className="draft-grid-shell"><p className="draft-grid-shell__hint">Arrastra bloques de la página a cada columna. Usa el separador central para ajustar el ancho.</p><div className={`draft-grid draft-grid--${grid.gridLayout || "left"}`} style={{ "--grid-split": `${split}%` } as CSSProperties}><GridColumnEditor label="Cuadro izquierda" ids={grid.gridColumns?.left || []} blocks={article.blocks} gridId={grid.id} column="left" dragging={Boolean(draggedBlockId && draggedBlockId !== grid.id)} onDrop={placeInGrid} onRemove={removeFromGrid} onChange={updateBlock} onDragBlock={setDraggedBlockId} /><GridColumnEditor label="Cuadro derecha" ids={grid.gridColumns?.right || []} blocks={article.blocks} gridId={grid.id} column="right" dragging={Boolean(draggedBlockId && draggedBlockId !== grid.id)} onDrop={placeInGrid} onRemove={removeFromGrid} onChange={updateBlock} onDragBlock={setDraggedBlockId} /></div><GridResizeHandle split={split} onResize={(next) => updateBlock(grid.id, { gridSplit: next })} /></div>; };
 
-  return <><section ref={editorRef} className="article-draft-editor" aria-label="Editor de artículo">
+  return <><section ref={editorRef} className="article-draft-editor" aria-label="Editor de artículo" aria-busy={saving}>
     <header className="article-draft-toolbar">
-      <button className="article-draft-back" onClick={leave}><ArrowLeft size={15} /> Páginas</button>
-      <div><span className={`status-pill status-pill--${article.status}`}>{article.status === "published" ? "Publicado" : "En edición"}</span><span className={`article-draft-save-state${dirty || !article.slug ? " is-dirty" : ""}`} role="status">{dirty ? "Cambios sin guardar" : article.slug ? "Todo guardado" : "Sin guardar todavía"}</span><span className="article-draft-slug">{article.slug ? `/historias/${article.slug}` : "Sin URL hasta guardar"}</span></div>
-      <div className="article-draft-toolbar__actions"><button className="admin-secondary" onClick={() => setPreviewOpen(true)}>Vista previa limpia</button><button className="admin-secondary" onClick={onSaveDraft} title="Guardar (Ctrl+S)"><Save size={15} /> Guardar edición</button><button className="admin-primary" disabled={!canPublish} onClick={onPublish}>{canPublish ? "Publicar página" : "Solo Owner / Admin"}</button></div>
+      <button className="article-draft-back" onClick={leave} disabled={saving}><ArrowLeft size={15} /> Páginas</button>
+      <div><span className={`status-pill status-pill--${article.status}`}>{article.status === "published" ? "Publicado" : "En edición"}</span><span className={`article-draft-save-state${dirty || !article.slug ? " is-dirty" : ""}`} role="status">{saving ? "Guardando…" : dirty ? "Cambios sin guardar" : article.slug ? "Todo guardado" : "Sin guardar todavía"}</span><span className="article-draft-slug">{article.slug ? `/historias/${article.slug}` : "Sin URL hasta guardar"}</span></div>
+      <div className="article-draft-toolbar__actions"><button className="admin-secondary" onClick={() => setPreviewOpen(true)}>Vista previa limpia</button>
+        <button className={article.status === "published" ? "admin-primary" : "admin-secondary"} disabled={saving} onClick={onSave} title="Guardar (Ctrl+S)">
+          <Save size={15} /> {article.status === "published" ? "Guardar cambios" : "Guardar edición"}
+        </button>
+        {article.status === "published" ?
+          <button className="admin-secondary" disabled={saving || !canPublish} onClick={() => {
+            if (window.confirm("¿Retirar esta página de la web y guardar los cambios como borrador?")) onWithdraw();
+          }}>Despublicar</button> :
+          <button className="admin-primary" disabled={saving || !canPublish} onClick={onPublish}>{canPublish ? "Publicar página" : "Solo Owner / Admin"}</button>}
+      </div>
     </header>
-    <div className="article-draft-layout">
+    <div className="article-draft-layout" inert={saving}>
       <aside className="article-draft-controls">
         <p className="eyebrow">Edición</p><h2>Vista previa real.</h2><p className="article-draft-hint">La página que ves aquí es la misma estructura que se publicará en LIGHT.</p>
         <div className="article-draft-add"><button onClick={() => addBlock("heading")}><Type size={15} /> Subtítulo</button><button onClick={() => addBlock("paragraph")}><Type size={15} /> Párrafo</button><button onClick={() => addBlock("image")}><Image size={15} /> Imagen</button><button onClick={() => setGridDialogOpen(true)}><LayoutGrid size={15} /> Cuadrícula</button><button onClick={() => addBlock("quote")}><Quote size={15} /> Cita</button><button onClick={() => addBlock("divider")}><Minus size={15} /> Separador</button></div>
         <dl className="article-draft-stats"><div><dt>Palabras</dt><dd>{words.toLocaleString("es-ES")}</dd></div><div><dt>Lectura</dt><dd>~{minutes} min</dd></div><div><dt>Bloques</dt><dd>{article.blocks.length}</dd></div></dl>
-        <p className="article-draft-shortcut">Ctrl + S guarda la edición</p>
+        <p className="article-draft-shortcut">{article.status === "published" ? "Ctrl + S actualiza la página publicada" : "Ctrl + S guarda la edición"}</p>
         {notice && <p className="admin-notice" role="status">{notice}</p>}
       </aside>
       <article className="article-draft-paper">

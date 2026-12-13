@@ -1,3 +1,4 @@
+import { originalStory } from "@shared/storyMetadata";
 import SiteMenuOverlay from "@/components/SiteMenuOverlay";
 import FollowLinks from "@/components/FollowLinks";
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +12,6 @@ import {
   X,
   } from "lucide-react";
 import { Link } from "wouter";
-import SiteSearch from "@/components/SiteSearch";
 import { fetchPublishedArticleSummaries, type EditorialArticle } from "@/lib/editorial";
 import { useArchivePlacements } from "@/lib/archivePlacements";
 import { subscribeToTable } from "@/lib/supabase";
@@ -42,7 +42,7 @@ function SectionLabel({ children, light = false }: { children: React.ReactNode; 
   );
 }
 
-function StoryLink({ children, href = "/historias/vestirse-de-futuro" }: { children: React.ReactNode; href?: string }) {
+function StoryLink({ children, href = originalStory.path }: { children: React.ReactNode; href?: string }) {
   const external = /^https?:\/\//i.test(href);
   const content = <>{children}<ArrowUpRight size={16} strokeWidth={1.5} /></>;
   return external ? <a className="story-link" href={href} target="_blank" rel="noreferrer">{content}</a> : <Link className="story-link" href={href}>{content}</Link>;
@@ -54,7 +54,6 @@ export default function Home() {
   const [subscribed, setSubscribed] = useState(false);
   const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
   const [newsletterError, setNewsletterError] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [publishedArticles, setPublishedArticles] = useState<EditorialArticle[]>([]);
   const [articlesLoading, setArticlesLoading] = useState(true);
   const [homepageHeroArticle, setHomepageHeroArticle] = useState<EditorialArticle | null>(null);
@@ -165,7 +164,7 @@ export default function Home() {
             <span>Menú</span>
           </button>
           <p>Antes de que esté de moda, está en Light</p>
-          <span className="topline__actions"><EditorialAccessLink /><button className="header-action" type="button" aria-label="Buscar" onClick={() => setSearchOpen(true)}>
+          <span className="topline__actions"><EditorialAccessLink /><button className="header-action" type="button" aria-label="Buscar" onClick={() => window.dispatchEvent(new Event("light:open-search"))}>
             <Search size={19} strokeWidth={1.4} />
             <span>Buscar</span>
           </button></span>
@@ -185,7 +184,6 @@ export default function Home() {
 
       {menuOpen && <SiteMenuOverlay onClose={() => setMenuOpen(false)} />}
 
-      {searchOpen && <SiteSearch onClose={() => setSearchOpen(false)} />}
 
       <button
         className={`home-back-to-top ${showBackToTop ? "is-visible" : ""}`}
@@ -219,7 +217,7 @@ export default function Home() {
             <h2>{homepageFeatureArticle ? homepageFeatureArticle.title : homepageFeatureContent.title}</h2>
             <p>{homepageFeatureArticle?.excerpt || homepageFeatureContent.excerpt}</p>
             <div className="story-meta"><span>Por {homepageFeatureArticle?.author || homepageFeatureContent.author}</span><span>{homepageFeatureArticle?.readingTime || homepageFeatureContent.readingTime}</span></div>
-            <StoryLink href={safeHref(homepageFeatureContent.ctaHref) || (homepageFeatureArticle ? `/historias/${homepageFeatureArticle.slug || homepageFeatureArticle.id}` : "/historias/vestirse-de-futuro")}>{homepageFeatureContent.ctaLabel || "Leer el artículo"}</StoryLink>
+            <StoryLink href={safeHref(homepageFeatureContent.ctaHref) || (homepageFeatureArticle ? `/historias/${homepageFeatureArticle.slug || homepageFeatureArticle.id}` : originalStory.path)}>{homepageFeatureContent.ctaLabel || "Leer el artículo"}</StoryLink>
           </article>
           <div className="feature-grid__aside">
             <span className="vertical-note">ESTUDIO / 2026</span>
@@ -290,7 +288,7 @@ export default function Home() {
           <div className="newsletter-section__copy"><SectionLabel>Correspondencia LIGHT</SectionLabel><h2>Lo mejor de la semana,<br /><em>en tu bandeja.</em></h2></div>
           <div className="newsletter-section__form-wrap">
             {subscribed ? (
-              <div className="newsletter-success"><span>Gracias por estar aquí.</span><small>Revisa tu bandeja para confirmar la suscripción.</small></div>
+              <div className="newsletter-success"><span>Gracias por estar aquí.</span><small>Tu correo ha quedado registrado para recibir las novedades de LIGHT.</small></div>
             ) : (
               <form onSubmit={handleSubscribe} className="newsletter-form">
                 <label htmlFor="email">Tu correo electrónico</label>
