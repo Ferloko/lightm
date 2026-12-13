@@ -1,22 +1,14 @@
 import { ArrowUpRight, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { getEditorialUser } from "@/lib/editorial";
-import { isDemoMode, supabase } from "@/lib/supabase";
+import { fetchPublishedArticleSummaries, getEditorialUser } from "@/lib/editorial";
+import { isDemoMode, subscribeToTable, supabase } from "@/lib/supabase";
 import { resetEditorialAccess } from "@/components/EditorialAccessLink";
 
-const searchable = [
-  ["Vestirse de futuro", "/historias/vestirse-de-futuro", "Moda"],
-  ["Moda", "/moda", "Sección editorial"],
-  ["Runway", "/runway", "Pasarelas y marcas"],
-  ["Masthead", "/masthead", "Equipo editorial LIGHT"],
-  ["Business", "/business", "Colaboraciones y oportunidades"],
-  ["Archivo", "/archivo", "Historias LIGHT"],
-  ["La revista", "/sobre-moda", "Ediciones LIGHT"],
-  ["About Us", "/about", "Quiénes somos"],
-  ["Belleza", "/belleza", "Cuidado y belleza"],
-  ["Eventos", "/eventos", "Crónicas y encuentros"],
-] as const;
+import { fetchLivingGuide } from "@/lib/living";
+import { fetchRemoteRunwayBrands } from "@/lib/runway";
+import { fetchRemoteComingSoonPages } from "@/lib/pageAvailability";
+import { searchIndex, searchSite, type SearchEntry } from "@/lib/siteSearch";
 
 // Fallback for databases without the 20261110 migration. With it, the access word of
 // each account is managed from Dashboard → Equipo and resolved by editorial_login_email().
@@ -46,13 +38,41 @@ export default function SiteSearch({ onClose }: { onClose?: () => void }) {
   const [accessName, setAccessName] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const results = useMemo(() => searchable.filter(([title, , meta]) => `${title} ${meta}`.toLowerCase().includes(query.trim().toLowerCase())), [query]);
+  const [entries, setEntries] = useState<SearchEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let generation = 0;
+    const refresh = async () => {
+      const current = ++generation;
+      const [articles, brands, guide, availability] = await Promise.all([
+        fetchPublishedArticleSummaries().catch(() => []),
+        fetchRemoteRunwayBrands().catch(() => []),
+        fetchLivingGuide().catch(() => null),
+        fetchRemoteComingSoonPages().catch(() => []),
+      ]);
+      if (current !== generation) return;
+      const closed = new Set(availability.filter(page => page.enabled).map(page => page.path));
+      setEntries(searchIndex(articles, brands, guide, closed));
+      setLoading(false);
+    };
+    void refresh();
+    const remove = ["articles", "runway_brands", "site_settings", "page_availability"].map(table => subscribeToTable(table, refresh));
+    window.addEventListener("storage", refresh);
+    return () => {
+      generation++;
+      remove.forEach(unsubscribe => unsubscribe());
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+  const results = useMemo(() => searchSite(entries, query), [entries, query]);
 
   const [checkingAccess, setCheckingAccess] = useState(false);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const normalized = query.trim().toLowerCase();
-    if (results.length === 0 && normalized && !checkingAccess) {
+    if (checkingAccess || !normalized) return;
+    // A new article may contain someone's access word. Keep the login reachable.
+    if (!normalized.includes(" ")) {
       setCheckingAccess(true);
       const accessEmail = await resolveAccessEmail(normalized).catch(() => null);
       setCheckingAccess(false);
@@ -65,7 +85,7 @@ export default function SiteSearch({ onClose }: { onClose?: () => void }) {
         return;
       }
     }
-    if (query.trim() && results.length === 1) { navigate(results[0][1]); onClose?.(); }
+    if (!loading && results.length === 1) { navigate(results[0][1]); onClose?.(); }
   };
 
   const login = async (event: React.FormEvent) => {
@@ -100,7 +120,7 @@ export default function SiteSearch({ onClose }: { onClose?: () => void }) {
     <div className="search-panel__bar"><span className="search-panel__edition">LIGHT / BUSCAR</span><button className="close-button" type="button" onClick={onClose} aria-label="Cerrar búsqueda"><X size={22} /></button></div>
     <div className="search-panel__inner">
       <form onSubmit={(event) => void submit(event)} className="search-panel__form"><Search size={24} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar historias, marcas, palabras clave..." aria-label="Buscar" /><span>Enter ↵</span></form>
-      <div className="search-results">{results.map(([title, href, meta]) => <Link href={href} key={`${href}-${title}`} onClick={onClose}><span>{meta}</span><strong>{title}</strong><ArrowUpRight size={20} /></Link>)}{query.trim() && results.length === 0 && !checkingAccess && <p className="search-empty">No encontramos resultados. Prueba con otra palabra.</p>}</div>
+      <div className="search-results" aria-live="polite">{loading && <p>Buscando en LIGHT…</p>}{results.map(([title, href, meta]) => <Link href={href} key={`${href}-${title}`} onClick={onClose}><span>{meta}</span><strong>{title}</strong><ArrowUpRight size={20} /></Link>)}{!loading && query.trim() && results.length === 0 && !checkingAccess && <p className="search-empty">No encontramos resultados. Prueba con otra palabra.</p>}</div>
     </div>
     {loginOpen && <div className="secret-modal"><div className="secret-modal__card"><p className="eyebrow">Acceso editorial / {accessName}</p><h2>Entrar al dashboard.</h2><p>Introduce la contraseña de tu usuario editorial.</p><form onSubmit={login}><label htmlFor="editorial-password">Contraseña</label><input id="editorial-password" type="password" autoFocus value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /><button type="submit">Entrar <ArrowUpRight size={17} /></button>{error && <small>{error}</small>}</form><button type="button" className="secret-modal__cancel" onClick={() => setLoginOpen(false)}>Cancelar</button></div></div>}
   </div>;

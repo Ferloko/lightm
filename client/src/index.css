@@ -4005,3 +4005,8 @@ html.dark .traffic-chart .traffic-chart__bar.is-active i { background: #f1eee7; 
 .flipbook-uploader__bar { height: 4px; background: var(--line); overflow: hidden; }
 .flipbook-uploader__bar span { display: block; height: 100%; background: var(--ink); transition: width .2s; }
 .flipbook-uploader__message { margin: 0; font-size: 12px; }
+
+/* The catalogue can extend well beyond the static menu. */
+.search-panel { overflow-y: auto; overscroll-behavior: contain; }
+.search-panel__form input { min-width: 0; }
+.search-results a strong { overflow-wrap: anywhere; min-width: 0; }

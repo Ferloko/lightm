@@ -6,9 +6,8 @@ El Dashboard privado (`/admin`) funciona con Supabase Auth y las tablas editoria
 
 1. **Base de datos.**
    - Base nueva y vacía: ejecuta `supabase/schema.sql` una sola vez en el SQL Editor (ya incluye todas las migraciones).
-   - Base ya inicializada: **no vuelvas a ejecutar `schema.sql`**. Ejecuta, en este orden y solo las que falten:
-     1. `supabase/migrations/20261109_editorial_likes_deletions.sql`
-     2. `supabase/migrations/20261110_team_permissions_sync.sql` ← nueva: equipo, permisos por rol, sincronización, borrado de comentarios, estadísticas de visitas.
+   - Base existente. Comprueba qué migraciones de `supabase/migrations/` faltan y aplícalas en orden de fecha. Evita volver a ejecutar `schema.sql`.
+   - Si la base está al día hasta el 24 de noviembre de 2026, solo falta [20261213_article_permissions.sql](supabase/migrations/20261213_article_permissions.sql). Esta migración actualiza las políticas de artículos y conserva los datos. Requiere los cambios de Equipo y lectura de borradores de noviembre. Antes de aplicarla en producción, guarda una copia de la base y de sus políticas actuales.
 2. **Función para crear usuarios desde el Dashboard.** Con la [CLI de Supabase](https://supabase.com/docs/guides/cli):
    ```bash
    supabase login
@@ -45,9 +44,11 @@ Valores iniciales: Admin ve y edita todo salvo Equipo; Staff Writer ve en modo l
 
 ### Artículos (reglas fijas)
 
-- Staff Writer crea y edita **sus** borradores; no publica ni ve borradores ajenos. Puede **solicitar el borrado** de sus borradores con un motivo.
+- Staff Writer crea y edita **sus** borradores y puede consultar los de Owner y Admin en modo lectura. La publicación queda reservada a Owner y Admin. Puede **solicitar el borrado** de sus borradores con un motivo.
 - Owner y Admin ven todos los borradores, publican, ocultan, destacan y borran (también los publicados). Las solicitudes se resuelven en **Solicitudes** con un comentario obligatorio; el historial se conserva.
-- La autoría original (ID y byline) se conserva aunque otra persona edite o publique.
+- La cuenta creadora se conserva. Owner y Admin pueden cambiar la firma visible.
+- **Guardar edición** y Ctrl/Cmd + S conservan el borrador. En una página publicada, **Guardar cambios** y el atajo actualizan el contenido público de inmediato. **Despublicar** solicita confirmación y guarda los cambios como borrador. **Ocultar** conserva la publicación y la retira de la vista pública.
+- El editor acepta borradores incompletos. Para publicar, añade al menos un párrafo, una imagen de cuerpo o una cita y sustituye los textos de ejemplo antiguos.
 - La URL (`/historias/:slug`) se genera con el título mientras es borrador y **queda fija al publicarse**: cambiar el título después no rompe los enlaces compartidos. Si la URL ya existe, se añade un sufijo.
 - La fecha de publicación original se conserva al volver a editar (`published_at`).
 
@@ -75,8 +76,14 @@ Al cerrar una sección, **todo el público** ve la portada de Próximamente. Las
 
 - **Me gusta:** contador persistente en `public.article_likes`, una vez por navegador. No es un sistema antifraude: alguien con conocimientos técnicos podría inflar el contador.
 - **Compartir historia:** copia la URL y confirma “Enlace copiado!”.
-- **Newsletter** (portada y `/newsletter`) y el formulario de **Business** guardan en Supabase. Si falla, el visitante ve un error en lugar de una confirmación falsa. Owner/Admin pueden borrar suscriptores y comentarios (spam).
+- **Buscador**. Incluye títulos, firmas, resúmenes, marcas de Runway y lugares con categoría de Living. Solo incluye historias publicadas y visibles.
+- **Enlaces**. La edición original de «Vestirse de futuro» reside en `/editoriales/vestirse-de-futuro`. El enlace anterior en `/historias/` muestra el artículo del CMS si está publicado y visible. En su ausencia abre la edición original.
+- **Newsletter**. El enlace `/newsletter` lleva al formulario de portada en `/#newsletter`. El formulario registra el correo en Supabase sin enviar una confirmación automática. **Business** también guarda las solicitudes en Supabase. Si falla, el visitante ve un error en lugar de una confirmación falsa. Owner/Admin pueden borrar suscriptores y comentarios (spam).
 
 ## Sobre el prompt que entrega Supabase
 
 El prompt de Supabase usa `page.tsx`, `next/headers` y `@supabase/ssr` (Next.js). LIGHT usa Vite + React: no copies esos archivos ni uses `NEXT_PUBLIC_*`. El cliente correcto ya está en `client/src/lib/supabase.ts` con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`.
+
+## Vistas previas al compartir
+
+Vercel utiliza `api/story.ts` y Express de producción utiliza el mismo generador de HTML. Ambos necesitan `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` disponibles en tiempo de ejecución. Configura `VITE_SITE_URL` con el origen público de la revista para fijar el dominio canónico. Las vistas previas consultan únicamente artículos publicados y visibles. En un alojamiento estático sin funciones, React actualiza los metadatos después de cargar la historia, pero los robots que no ejecutan JavaScript solo reciben los datos generales de LIGHT.

@@ -1,3 +1,4 @@
+import { originalStory } from "@shared/storyMetadata";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { Toaster } from "@/components/ui/sonner";
@@ -9,7 +10,7 @@ import NotFound from "@/pages/NotFound";
 import { Redirect, Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import SiteSearch from "./components/SiteSearch";
+const SiteSearch = lazy(() => import("./components/SiteSearch"));
 import Home from "./pages/Home";
 const ArticlePage = lazy(() => import("./pages/ArticlePage"));
 const InfoPage = lazy(() => import("./pages/InfoPage"));
@@ -72,6 +73,7 @@ function GlobalSearchLayer() {
   useEffect(() => {
     const openSearch = () => setOpen(true);
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
       const target = event.target as HTMLElement | null;
       const typing = target?.tagName === "INPUT" || target?.tagName === "TEXTAREA";
       if ((!typing && event.key === "/") || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
@@ -83,7 +85,7 @@ function GlobalSearchLayer() {
     window.addEventListener("keydown", onKeyDown);
     return () => { window.removeEventListener("light:open-search", openSearch); window.removeEventListener("keydown", onKeyDown); };
   }, []);
-  return open ? <SiteSearch onClose={() => setOpen(false)} /> : null;
+  return open ? <Suspense fallback={null}><SiteSearch onClose={() => setOpen(false)} /></Suspense> : null;
 }
 
 function Router() {
@@ -102,15 +104,16 @@ function Router() {
       <Route path="/business" component={BusinessPage} />
       <Route path="/about" component={AboutPage} />
       <Route path="/runway" component={() => <ComingSoonGate path="/runway"><RunwayPage /></ComingSoonGate>} />
-      <Route path="/runway/:brand" component={BrandPage} />
+      <Route path="/runway/:brand" component={() => <ComingSoonGate path="/runway"><BrandPage /></ComingSoonGate>} />
       <Route path="/revista/:number" component={MagazineEditionPage} />
       <Route path="/archivo" component={() => <ComingSoonGate path="/archivo"><ArchivePage /></ComingSoonGate>} />
       <Route path="/sobre-moda" component={() => <ComingSoonGate path="/sobre-moda"><InfoPage kind="sobre-moda" /></ComingSoonGate>} />
+      <Route path="/newsletter" component={() => <Redirect to="/#newsletter" />} />
       <Route path="/contacto" component={() => <Redirect to="/business#colaboraciones" />} />
       <Route path="/privacidad" component={() => <InfoPage kind="privacidad" />} />
       <Route path="/terminos" component={() => <InfoPage kind="terminos" />} />
       <Route path="/cookies" component={() => <InfoPage kind="cookies" />} />
-      <Route path="/historias/vestirse-de-futuro" component={ArticlePage} />
+      <Route path={originalStory.path} component={ArticlePage} />
       <Route path="/historias/:slug" component={DynamicArticlePage} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/404" component={NotFound} />
