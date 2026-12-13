@@ -239,6 +239,10 @@ export default function Home() {
                 <Link className="story-card__image-wrap" href={`/historias/${article.slug || article.id}`} aria-label={`Leer “${article.title || "Sin título"}”`}>
                   {article.image ? <img className="story-card__image" src={article.image} alt="" /> : <div className="story-card__image story-card__image--empty">LIGHT</div>}
                   <span className="story-card__index">{article.isFeatured ? "FEATURED" : "NEW"}</span>
+                  <span className="image-hover-overlay" aria-hidden="true">
+                    <strong>{article.title || "Sin título"}</strong>
+                    <small>Leer historia <ArrowUpRight size={14} /></small>
+                  </span>
                 </Link>
                 <div className="story-card__body">
                   <p className="eyebrow">{article.category}</p>
