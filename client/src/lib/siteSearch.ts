@@ -14,7 +14,7 @@ const sections: SearchEntry[] = [
   ["Moda", "/moda", "Sección editorial"],
   ["Belleza", "/belleza", "Cuidado y belleza"],
   ["Eventos", "/eventos", "Crónicas y encuentros"],
-  ["Living", "/living", "Reseñas y rankings"],
+  ["Living", "/living", "Reseñas y lugares"],
   ["Runway", "/runway", "Pasarelas y marcas"],
   ["Masthead", "/masthead", "Equipo editorial LIGHT"],
   ["Business", "/business", "Colaboraciones y oportunidades"],

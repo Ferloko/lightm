@@ -5,7 +5,7 @@ import { Link, useRoute } from "wouter";
 import { SiteFooter } from "@/components/EditorialPageLayout";
 import LivingHeader from "@/components/LivingHeader";
 import { fmtScore, GuideImage, livingMeta, Price, Rating } from "@/components/LivingCards";
-import { arrangeLivingGuide, livingAnchor, livingBlocks, livingCategoryOf, livingCriteria, livingHref, livingScoreOf, useLivingGuide, type LivingBlock, type LivingCategory, type LivingGuide, type LivingItem, type LivingPrice } from "@/lib/living";
+import { isLivingPick, livingAnchor, livingBlocks, livingCategoryOf, livingCriteria, livingHref, livingScoreOf, useLivingGuide, type LivingBlock, type LivingCategory, type LivingGuide, type LivingItem, type LivingPrice } from "@/lib/living";
 import { safeImageUrl } from "@/lib/utils";
 
 /* Hoja individual de un elemento de LIGHT Living: /living/<slug>. Se edita en Dashboard → Living. */
@@ -49,10 +49,8 @@ function ReviewBlocks({ edit, name }: { edit: LivingEdit; name: string }) {
 
 /** El contenido de la hoja (sin cabecera ni pie): lo usan la página pública y, con `edit`, el editor del Dashboard. */
 export function LivingItemView({ guide, item, category: cat, edit }: { guide: LivingGuide; item: LivingItem; category: LivingCategory; edit?: LivingEdit }) {
-  const section = arrangeLivingGuide(guide).find((entry) => entry.category.id === cat.id);
   const detailed = cat.format === "resort";
-  const rank = !detailed && section ? section.items.findIndex((entry) => entry.id === item.id) + 1 : 0;
-  const isPick = detailed && section?.cover?.id === item.id;
+  const isPick = isLivingPick(livingCategoryOf(guide, item), item);
   const blocks = livingBlocks(item.body);
   const more = guide.items.filter((entry) => entry.categoryId === item.categoryId && entry.id !== item.id).slice(0, 3);
   const up = edit?.update;
@@ -60,7 +58,7 @@ export function LivingItemView({ guide, item, category: cat, edit }: { guide: Li
   const field = (key: "name" | "category" | "place" | "verdict" | "location" | "idealFor" | "signature", placeholder: string, multiline = false) => up ? <InlineText multiline={multiline} value={item[key]} onChange={(value) => up({ [key]: value })} placeholder={placeholder} ariaLabel={placeholder} /> : item[key];
   const price = up ? <span className="lgd-edit-price" role="radiogroup" aria-label="Precio">{([1, 2, 3, 4] as LivingPrice[]).map((level) => <button type="button" role="radio" aria-checked={item.price === level} className={item.price === level ? "is-active" : ""} key={level} onClick={() => up({ price: level })}>{"$".repeat(level)}</button>)}</span> : <Price level={item.price} />;
   const detailKey = detailed ? "idealFor" : "signature";
-  const facts: [string, React.ReactNode, boolean][] = [["Tipo", field("category", "Resort & Spa, italiana…"), Boolean(item.category)], ["Zona", field("place", "Puerto Viejo"), Boolean(item.place)], [cat.detailLabel, field(detailKey, detailed ? "Escapadas en pareja" : "El plato o servicio estrella"), Boolean(item[detailKey])], ...(!detailed ? [["Ranking LIGHT", rank ? `N.º ${rank}` : "", Boolean(rank)] as [string, React.ReactNode, boolean]] : []), ["Precio", price, true]];
+  const facts: [string, React.ReactNode, boolean][] = [["Tipo", field("category", "Resort & Spa, italiana…"), Boolean(item.category)], ["Zona", field("place", "Puerto Viejo"), Boolean(item.place)], [cat.detailLabel, field(detailKey, detailed ? "Escapadas en pareja" : "El plato o servicio estrella"), Boolean(item[detailKey])], ["Precio", price, true]];
   const gallery = item.gallery.filter((src) => src.trim());
   const score = (value: number, onChange: (value: number) => void, label: string) => <input className="lgd-edit-score" type="number" min={0} max={5} step={0.1} value={value} onChange={(event) => onChange(Math.round(Math.max(0, Math.min(5, Number(event.target.value) || 0)) * 10) / 10)} aria-label={label} />;
 
@@ -68,7 +66,7 @@ export function LivingItemView({ guide, item, category: cat, edit }: { guide: Li
       <section className="lgd-hero">
         <div className="lgd-hero__media">
           {up ? <ImageUrlFrame className="lgd-edit-cover" src={item.image} onChange={(image) => up({ image })} emptyLabel="Haz clic para añadir la imagen principal (horizontal, 5:4)" /> : <GuideImage src={item.image} alt={item.name} />}
-          {isPick ? <span className="lg-badge">LIGHT Pick · N.º 1</span> : rank ? <span className="lg-badge">Ranking LIGHT · N.º {rank}</span> : null}
+          {isPick && <span className="lg-badge">LIGHT Pick</span>}
         </div>
         <div className="lgd-hero__copy">
           <Link className="lgd-back" href={`/living#${livingAnchor(cat)}`}><ArrowLeft size={14} /> The Guide · {cat.label}</Link>
@@ -91,7 +89,7 @@ export function LivingItemView({ guide, item, category: cat, edit }: { guide: Li
             <Rating value={livingScoreOf(item)} size="lg" />
             {detailed && <dl className="lg-scores">{livingCriteria.map(([key, label]) => <div key={key}><dt>{label}</dt><dd><span><i style={{ width: `${(item.scores[key] / 5) * 100}%` }} /></span>{up ? score(item.scores[key], (value) => up({ scores: { ...item.scores, [key]: value } }), label) : <b>{fmtScore(item.scores[key])}</b>}</dd></div>)}</dl>}
             {!detailed && up && <label className="lgd-edit-overall">Nota (0 a 5) {score(item.score, (value) => up({ score: value }), "Nota LIGHT")}</label>}
-            <small>{livingScoreOf(item) >= 4.5 ? "Recomendación sin reservas." : "Cada criterio se puntúa de 1 a 5; la nota final es su media."}</small>
+            <small>{detailed ? "La nota es la media de los cuatro criterios." : "Valoración global sobre cinco."}</small>
           </div>
           <dl className="lgd-facts">{facts.filter(([, , shown]) => shown || up).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}{(item.location || up) && <div><dt>Ubicación</dt><dd>{field("location", "Dirección")}</dd></div>}</dl>
         </aside>
