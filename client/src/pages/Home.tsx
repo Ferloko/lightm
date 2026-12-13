@@ -236,8 +236,16 @@ export default function Home() {
           <div className="story-grid">
             {publishedArticles.map((article) => (
               <article className="story-card story-card--published" key={article.id}>
-                <Link className="story-card__image-wrap" href={`/historias/${article.slug || article.id}`} aria-label={`Leer “${article.title || "Sin título"}”`}>{article.image ? <img className="story-card__image" src={article.image} alt="" /> : <div className="story-card__image story-card__image--empty">LIGHT</div>}<span className="story-card__index">{article.isFeatured ? "FEATURED" : "NEW"}</span><span className="image-hover-overlay"><strong>{article.title || "Sin título"}</strong><small>Leer historia <ArrowUpRight size={14} /></small></span></Link>
-                <div className="story-card__body"><p className="eyebrow">{article.category}</p><h3><Link href={`/historias/${article.slug || article.id}`}>{article.title}</Link></h3>{article.excerpt && <p className="story-card__excerpt">{article.excerpt}</p>}<StoryLink href={`/historias/${article.slug || article.id}`}>Leer historia</StoryLink></div>
+                <Link className="story-card__image-wrap" href={`/historias/${article.slug || article.id}`} aria-label={`Leer “${article.title || "Sin título"}”`}>
+                  {article.image ? <img className="story-card__image" src={article.image} alt="" /> : <div className="story-card__image story-card__image--empty">LIGHT</div>}
+                  <span className="story-card__index">{article.isFeatured ? "FEATURED" : "NEW"}</span>
+                </Link>
+                <div className="story-card__body">
+                  <p className="eyebrow">{article.category}</p>
+                  <h3><Link href={`/historias/${article.slug || article.id}`}>{article.title || "Sin título"}</Link></h3>
+                  {article.excerpt && <p className="story-card__excerpt">{article.excerpt}</p>}
+                  <StoryLink href={`/historias/${article.slug || article.id}`}>Leer historia</StoryLink>
+                </div>
               </article>
             ))}
             {articlesLoading && <div className="article-skeleton-grid" role="status" aria-label="Cargando historias">{[1, 2, 3].map((item) => <div className="article-skeleton-card" key={item}><div className="article-skeleton-card__image" /><div className="article-skeleton-card__line article-skeleton-card__line--short" /><div className="article-skeleton-card__line article-skeleton-card__line--title" /><div className="article-skeleton-card__line article-skeleton-card__line--title article-skeleton-card__line--medium" /><div className="article-skeleton-card__line article-skeleton-card__line--link" /></div>)}</div>} {!articlesLoading && !publishedArticles.length && <p className="editorial-empty-state">No hay historias publicadas todavía.</p>}
