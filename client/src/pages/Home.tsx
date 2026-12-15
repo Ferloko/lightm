@@ -105,7 +105,7 @@ function Issues() {
       </div>}
     </div>
     <div className="front-shelf" ref={rail} data-count={catalog.length}>
-      {[...catalog].reverse().map(issue => <Link key={issue.number} href={`/revista/${issue.number}`}>
+      {catalog.map(issue => <Link key={issue.number} href={`/revista/${issue.number}`}>
         {issue.coverImage ? <img src={issue.coverImage} alt="" loading="lazy" /> : <span>LIGHT</span>}
         <h3>{issue.title}</h3>
         <p>{issue.date}</p>

@@ -3,6 +3,11 @@ import { getContentSetting, readCachedSetting, saveContentSetting, useContentSet
 
 export const magazineEditionsKey = "public:magazine-editions";
 
+const volumeOrder = new Intl.Collator("es", { numeric: true });
+export function compareEditionNumbers(a: MagazineEdition, b: MagazineEdition) {
+  return volumeOrder.compare(a.number, b.number);
+}
+
 function normalizeEditions(value: unknown): MagazineEdition[] {
   if (!Array.isArray(value) || !value.length) return editions;
   return (value as MagazineEdition[]).filter((edition) => edition && typeof edition.number === "string").map((edition) => {
@@ -10,7 +15,7 @@ function normalizeEditions(value: unknown): MagazineEdition[] {
     const pages = Array.isArray(edition.previewPages) ? edition.previewPages : [];
     const previewPages = pages.length >= 12 ? pages : [...pages, ...defaults.slice(pages.length, 12)];
     return { ...edition, coverImage: edition.coverImage || (edition.number === "01" ? editions[0].coverImage : ""), previewPages };
-  }).sort((a, b) => a.number.localeCompare(b.number));
+  }).sort(compareEditionNumbers);
 }
 
 /** Last known catalogue (instant, from cache). Use the hook on pages for live data. */
@@ -19,7 +24,7 @@ export async function fetchMagazineEditions(): Promise<MagazineEdition[]> { retu
 export function useMagazineEditions() { return useContentSetting<MagazineEdition[]>(magazineEditionsKey, editions, normalizeEditions); }
 
 export async function saveMagazineEditions(nextEditions: MagazineEdition[]) {
-  return saveContentSetting(magazineEditionsKey, [...nextEditions].sort((a, b) => a.number.localeCompare(b.number)));
+  return saveContentSetting(magazineEditionsKey, [...nextEditions].sort(compareEditionNumbers));
 }
 
 export function createMagazineEdition(existing: MagazineEdition[] = getMagazineEditions()): MagazineEdition {

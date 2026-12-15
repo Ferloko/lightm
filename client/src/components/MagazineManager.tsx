@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronLeft, Monitor, Plus, RotateCcw, Save, Smartphone, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { describeError, supabase } from "@/lib/supabase";
-import { createMagazineEdition, saveMagazineEditions } from "@/lib/magazineCatalog";
+import { compareEditionNumbers, createMagazineEdition, saveMagazineEditions } from "@/lib/magazineCatalog";
 import type { MagazineEdition } from "@/lib/magazines";
 import { ImageUrlButton, ImageUrlFrame, InlineText } from "@/components/InlineEditing";
 import { safeImageUrl } from "@/lib/utils";
@@ -40,7 +40,7 @@ export default function MagazineManager({ editions, onChange, readOnly = false }
     if (!editing) return;
     if (!editing.title.trim() || !editing.number.trim()) { setNotice("Añade número y título."); return; }
     if (editions.some((edition) => edition.number === editing.number && edition.number !== originalNumber)) { setNotice(`Ya existe la edición ${editing.number}. Usa otro número.`); return; }
-    const next = [...editions.filter((edition) => edition.number !== editing.number && edition.number !== originalNumber), editing].sort((a, b) => a.number.localeCompare(b.number));
+    const next = [...editions.filter((edition) => edition.number !== editing.number && edition.number !== originalNumber), editing].sort(compareEditionNumbers);
     setSaving(true);
     try { await saveMagazineEditions(next); onChange(next); setOriginal(editing); setOriginalNumber(editing.number); setNotice(supabase ? "Edición guardada. Ya la ve todo el equipo y el público." : "Edición guardada en este navegador de demostración."); }
     catch (error) { setNotice(`No se pudo guardar la edición: ${describeError(error)}`); }
