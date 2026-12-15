@@ -72,7 +72,8 @@ export default function MagazineEditionPage() {
       window.prompt("Copia este enlace", url);
     }
   };
-  const pages = edition.previewPages.flatMap((page, index) => {
+  const cover = safeImageUrl(edition.coverImage);
+  const pages = edition.previewPages.slice(0, 12).flatMap((page, index) => {
     const src = safeImageUrl(page.image);
     return src
       ? [
@@ -101,9 +102,12 @@ export default function MagazineEditionPage() {
           <ArrowLeft size={15} /> Todas las ediciones
         </Link>
       </PageCover>
-      <section className="front-block press-issue">
-        <div>
-          {edition.coverImage && <img src={edition.coverImage} alt={`Portada de ${edition.title}`} />}
+      <section className="front-block press-issue" aria-labelledby="inside-edition">
+        <header className="front-heading">
+          <div>
+            <h2 id="inside-edition">Dentro de la edición</h2>
+            <p>{pages.length ? "Selecciona una página para ampliarla." : edition.coverNote}</p>
+          </div>
           <button
             id="open-edition"
             type="button"
@@ -115,17 +119,18 @@ export default function MagazineEditionPage() {
           >
             {!available ? "Próximamente" : isReaderOpen ? "Cerrar edición" : "Abrir edición completa"}
           </button>
-        </div>
-        <div>
-          <h2>Dentro de la edición</h2>
-          <p>{pages.length ? "Selecciona una página para ampliarla." : edition.coverNote}</p>
-          <div className="press-samples">
-            {pages.map((page, index) => (
-              <button type="button" key={index} onClick={() => setPreview(index)}>
-                <img src={page.src} alt={page.alt} loading="lazy" />
-              </button>
-            ))}
-          </div>
+        </header>
+        <div className="press-issue__layout">
+          {cover && <img className="press-issue__cover" src={cover} alt={`Portada de ${edition.title}`} />}
+          {pages.length > 0 && (
+            <div className="press-samples">
+              {pages.map((page, index) => (
+                <button type="button" key={index} onClick={() => setPreview(index)}>
+                  <img src={page.src} alt={page.alt} loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </section>
       {preview !== null && pages[preview] && (

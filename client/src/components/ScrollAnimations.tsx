@@ -16,7 +16,7 @@ const selectors = [
   ".press-legal article > section",
   ".press-suggestions > a",
   ".press-brand",
-  ".press-issue > div:first-child",
+  ".press-issue__cover",
   ".press-samples > button",
   ".business-contact-form-section",
   ".press-mark",
