@@ -11,7 +11,6 @@ export type SearchEntry = [
 ];
 
 const sections: SearchEntry[] = [
-  ["Lo último", "/latest", "Historias recientes", "Latest novedades"],
   ["Moda", "/moda", "Sección editorial"],
   ["Belleza", "/belleza", "Cuidado y belleza"],
   ["Eventos", "/eventos", "Crónicas y encuentros"],

@@ -1,120 +1,73 @@
 import { useEffect } from "react";
 
-// Animate individual editorial elements. Never put transforms on a sticky or fixed container.
 const selectors = [
-  ".front-heading",
-  ".front-story",
-  ".front-lead__body",
-  ".front-letter",
-  ".front-voices",
-  ".front-shelf > a",
-  ".latest-list > article",
-  ".latest-grid > a",
-  ".press-story",
-  ".press-manifesto",
-  ".press-columns > *",
-  ".press-legal article > section",
-  ".press-suggestions > a",
-  ".press-brand",
-  ".press-issue__cover",
-  ".press-samples > button",
-  ".business-contact-form-section",
-  ".press-mark",
-  ".guide-grid > *",
-  ".guide-ranking > li",
-  ".guide-tiles > a",
-  ".review-intro",
-  ".review-sheet .lgd-article > *",
-  ".review-sheet .lgd-aside > *",
-  ".lightbox-trigger",
-  ".public-article-hero-split",
-  ".public-article-blocks > *",
-  ".public-article-end",
-  ".article-hero",
-  ".article-body > *",
-  ".mh-group__head",
-  ".masthead-grid > li",
-  ".mh-credits",
-  ".person-hero",
-  ".person-bio",
-  ".person-gallery__grid > figure",
+  "main > section",
+  ".story-card",
+  ".archive-card",
+  ".trend-item",
+  ".subpage-story",
+  ".runway-card",
+  ".brand-editorial",
+  ".brand-next",
+  ".article-body",
+  ".public-block",
+  ".magazine-catalog",
+  ".magazine-card",
+  ".info-marquee",
   ".masthead-person",
+  ".masthead-grid > li",
+  ".about-pillar",
+  ".lg-review",
+  ".lg-night",
+  ".archive-article-card",
 ];
 
-const STAGGER_MS = 95;
+const STAGGER_MS = 90;
 const MAX_STAGGER = 4;
-const REVEAL_MS = 950;
+const REVEAL_MS = 1000;
 
 export default function ScrollAnimations() {
   useEffect(() => {
     const selector = selectors.join(",");
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const timers = new Set<number>();
 
     // Once revealed, the element goes back to its own styles so its hover transitions are not slowed down.
     const release = (element: HTMLElement) => {
       const delay = Number.parseFloat(element.style.getPropertyValue("--reveal-delay")) || 0;
-      const timer = window.setTimeout(() => {
-        timers.delete(timer);
-        element.dataset.scrollRevealed = "1";
-        element.classList.remove("scroll-ready", "is-scroll-visible");
-        element.style.removeProperty("--reveal-delay");
-      }, REVEAL_MS + delay);
+      const timer = window.setTimeout(() => { timers.delete(timer); element.dataset.scrollRevealed = "1"; element.classList.remove("scroll-ready", "is-scroll-visible"); element.style.removeProperty("--reveal-delay"); }, REVEAL_MS + delay);
       timers.add(timer);
     };
 
-    const observer = new IntersectionObserver(
-      entries => {
-        entries.forEach(entry => {
-          if (!entry.isIntersecting) return;
-          const element = entry.target as HTMLElement;
-          element.classList.add("is-scroll-visible");
-          observer.unobserve(element);
-          release(element);
-        });
-        // Reveal once the top edge crosses 96% of the viewport. Unlike a visibility ratio, this also
-        // works for blocks taller than the screen (long article bodies), which could never reach 12%.
-      },
-      { threshold: 0, rootMargin: "0px 0px -4% 0px" }
-    );
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const element = entry.target as HTMLElement;
+        element.classList.add("is-scroll-visible");
+        observer.unobserve(element);
+        release(element);
+      });
+    // Reveal once the top edge crosses 88% of the viewport. Unlike a visibility ratio, this also
+    // works for blocks taller than the screen (long article bodies), which could never reach 12%.
+    }, { threshold: 0, rootMargin: "0px 0px -12% 0px" });
 
-    const watch = (element: HTMLElement) => {
-      if (
-        element.dataset.revealed ||
-        !element.closest(".reader-page") ||
-        element.closest(".admin-shell, [role='dialog'], [aria-modal='true']") ||
-        element.parentElement?.closest(selector)
-      )
-        return;
-      element.dataset.revealed = "1";
-      if (motion.matches) return;
-      let index = 0;
-      for (
-        let prev = element.previousElementSibling;
-        prev && index < MAX_STAGGER - 1 && prev.matches(selector);
-        prev = prev.previousElementSibling
-      )
-        index++;
-      if (index) element.style.setProperty("--reveal-delay", `${index * STAGGER_MS}ms`);
-      element.classList.add("scroll-ready");
-      observer.observe(element);
+    const prepare = (root: ParentNode = document) => {
+      root.querySelectorAll<HTMLElement>(selector).forEach((element) => {
+        if (element.dataset.revealed) return;
+        element.dataset.revealed = "1";
+        // Reduced motion is handled in CSS (fades only). Never animate the dashboard or dialogs: a transform on an ancestor turns every
+        // position:fixed child (modal backdrops, the article editor) into a box-local layer.
+        if (element.closest(".admin-shell, [role='dialog'], [aria-modal='true']")) return;
+        // Siblings revealed together enter one after another.
+        const siblings = element.parentElement ? [...element.parentElement.children].filter((child) => child.matches(selector)) : [];
+        const index = Math.max(0, siblings.indexOf(element));
+        if (index) element.style.setProperty("--reveal-delay", `${(index % MAX_STAGGER) * STAGGER_MS}ms`);
+        element.classList.add("scroll-ready");
+        observer.observe(element);
+      });
     };
-    const prepare = (node: Node) => {
-      if (!(node instanceof HTMLElement)) return;
-      if (node.matches(selector)) watch(node);
-      node.querySelectorAll<HTMLElement>(selector).forEach(watch);
-    };
-    prepare(document.body);
-    const mutationObserver = new MutationObserver(records => {
-      for (const record of records) {
-        record.removedNodes.forEach(node => {
-          if (!(node instanceof HTMLElement)) return;
-          observer.unobserve(node);
-          node.querySelectorAll(".scroll-ready").forEach(el => observer.unobserve(el));
-        });
-        record.addedNodes.forEach(prepare);
-      }
-    });
+
+    prepare();
+    const mutationObserver = new MutationObserver(() => prepare());
     mutationObserver.observe(document.body, { childList: true, subtree: true });
 
     // The compact header is much shorter than the full one. If the page lost that height, every block
@@ -124,24 +77,14 @@ export default function ScrollAnimations() {
     const expandedHeights = new WeakMap<HTMLElement, number>();
     const syncHeaderSpace = () => {
       const compact = document.body.classList.contains("is-scrolling-down");
-      document.querySelectorAll<HTMLElement>(headerSelector).forEach(header => {
-        if (!compact) {
-          header.style.marginBottom = "";
-          expandedHeights.set(header, header.offsetHeight);
-          return;
-        }
+      document.querySelectorAll<HTMLElement>(headerSelector).forEach((header) => {
+        if (!compact) { header.style.marginBottom = ""; expandedHeights.set(header, header.offsetHeight); return; }
         const expanded = expandedHeights.get(header);
         if (expanded) header.style.marginBottom = `${Math.max(0, expanded - header.offsetHeight)}px`;
       });
     };
     const headerResize = new ResizeObserver(syncHeaderSpace);
-    const watchHeaders = () =>
-      document.querySelectorAll<HTMLElement>(headerSelector).forEach(header => {
-        if (!header.dataset.heightWatched) {
-          header.dataset.heightWatched = "1";
-          headerResize.observe(header);
-        }
-      });
+    const watchHeaders = () => document.querySelectorAll<HTMLElement>(headerSelector).forEach((header) => { if (!header.dataset.heightWatched) { header.dataset.heightWatched = "1"; headerResize.observe(header); } });
     watchHeaders();
     const headerObserver = new MutationObserver(watchHeaders);
     headerObserver.observe(document.body, { childList: true, subtree: true });
@@ -173,7 +116,7 @@ export default function ScrollAnimations() {
     return () => {
       mutationObserver.disconnect();
       observer.disconnect();
-      timers.forEach(timer => window.clearTimeout(timer));
+      timers.forEach((timer) => window.clearTimeout(timer));
       window.removeEventListener("scroll", onScroll);
       headerResize.disconnect();
       headerObserver.disconnect();

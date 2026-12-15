@@ -1,37 +1,7 @@
-import { FrontLayout } from "@/components/FrontLayout";
-import { PageCover } from "@/components/Publication";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import type { ComingSoonPage as ComingSoonConfig } from "@/lib/pageAvailability";
 
 export default function ComingSoonPage({ page }: { page: ComingSoonConfig }) {
-  return (
-    <FrontLayout>
-      <PageCover
-        banner={{ kicker: page.label + " / Próximamente", title: page.title, dek: page.message, image: page.image }}
-      >
-        <Link href={page.path === "/archivo" ? "/latest" : "/archivo"} className="front-read">
-          {page.path === "/archivo" ? "Leer lo último" : "Explorar el archivo"} <ArrowUpRight size={16} />
-        </Link>
-      </PageCover>
-      <div className="front-block press-tools">
-        <h2>Mientras tanto</h2>
-        <Link className="front-read" href="/">
-          Volver a la portada <ArrowUpRight size={16} />
-        </Link>
-      </div>
-      <nav className="front-block press-suggestions" aria-label="Seguir explorando">
-        <Link href="/latest">
-          <strong>Lo último</strong>
-          <span>Historias recientes</span>
-          <ArrowUpRight size={18} />
-        </Link>
-        <Link href="/#newsletter">
-          <strong>Newsletter</strong>
-          <span>LIGHT en tu correo</span>
-          <ArrowUpRight size={18} />
-        </Link>
-      </nav>
-    </FrontLayout>
-  );
+  return <main className="coming-soon-page"><div className="coming-soon-page__visual" style={{ backgroundImage: `url(${page.image})` }}><span>LIGHT / {page.label.toUpperCase()}</span></div><section className="coming-soon-page__copy"><Link className="coming-soon-page__back" href="/"><ArrowLeft size={15} /> Volver a LIGHT</Link><p className="eyebrow">{page.label} / Próximamente</p><h1>{page.title}</h1><p>{page.message}</p><div className="coming-soon-page__rule" /><span className="coming-soon-page__note">Estamos editando para mirar mejor.</span><Link className="story-link" href="/archivo">Explorar el archivo <ArrowUpRight size={16} /></Link></section></main>;
 }

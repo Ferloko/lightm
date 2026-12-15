@@ -16,23 +16,7 @@ const placeholders: Partial<Record<PageBlockType, string>> = { heading: "Escribe
 
 function AutoResizeTextarea({ value, onChange, className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const fit = () => {
-      element.style.height = "auto";
-      element.style.height = `${element.scrollHeight}px`;
-    };
-    fit();
-    let width = element.clientWidth;
-    const resize = new ResizeObserver(() => {
-      if (element.clientWidth === width) return;
-      width = element.clientWidth;
-      fit();
-    });
-    resize.observe(element);
-    return () => resize.disconnect();
-  }, [value]);
+  useEffect(() => { const element = ref.current; if (!element) return; element.style.height = "auto"; element.style.height = `${element.scrollHeight}px`; }, [value]);
   return <textarea ref={ref} value={value} onChange={onChange} className={className} {...props} />;
 }
 
@@ -112,7 +96,7 @@ export default function ArticleDraftEditor({ article, canPublish, notice, onChan
         {notice && <p className="admin-notice" role="status">{notice}</p>}
       </aside>
       <article className="article-draft-paper">
-        <div className="article-draft-hero-split"><div className="article-draft-hero-copy"><input className="article-draft-kicker" value={article.eyebrow || ""} onChange={(event) => onChange({ eyebrow: event.target.value })} placeholder="LIGHT / PORTADA" aria-label="Kicker" /><AutoResizeTextarea className="article-draft-title" value={article.title} onChange={(event) => onChange({ title: event.target.value })} placeholder="Título de la historia" aria-label="Título" rows={1} /><AutoResizeTextarea rows={1} aria-label="Bajada" className="article-draft-dek" value={article.excerpt} onChange={(event) => onChange({ excerpt: event.target.value })} placeholder="La bajada o resumen de la historia..." />{meta}</div><div className="article-draft-hero"><ImageUrlFrame className="article-draft-hero__visual" src={article.image} onChange={(url) => onChange({ image: url })} emptyLabel="Haz clic para añadir la imagen de portada" /><input className="article-draft-caption" value={article.imageCaption || ""} onChange={(event) => onChange({ imageCaption: event.target.value })} placeholder="Pie de imagen · Crédito / fuente" /></div></div>
+        <div className="article-draft-hero-split"><div className="article-draft-hero-copy"><input className="article-draft-kicker" value={article.eyebrow || ""} onChange={(event) => onChange({ eyebrow: event.target.value })} placeholder="LIGHT / PORTADA" aria-label="Kicker" /><AutoResizeTextarea className="article-draft-title" value={article.title} onChange={(event) => onChange({ title: event.target.value })} placeholder="Título de la historia" aria-label="Título" rows={1} /><input className="article-draft-dek" value={article.excerpt} onChange={(event) => onChange({ excerpt: event.target.value })} placeholder="La bajada o resumen de la historia..." />{meta}</div><div className="article-draft-hero"><ImageUrlFrame className="article-draft-hero__visual" src={article.image} onChange={(url) => onChange({ image: url })} emptyLabel="Haz clic para añadir la imagen de portada" /><input className="article-draft-caption" value={article.imageCaption || ""} onChange={(event) => onChange({ imageCaption: event.target.value })} placeholder="Pie de imagen · Crédito / fuente" /></div></div>
         <AutoResizeTextarea className="article-draft-lead" value={article.lead} onChange={(event) => onChange({ lead: event.target.value })} placeholder="La frase de inicio que abre la historia y marca su ritmo." aria-label="Frase de inicio" rows={1} />
         <div className="article-draft-blocks">
           {topLevelBlocks.length === 0 && <div className="article-draft-empty"><p>La historia todavía no tiene cuerpo.</p><div><button type="button" onClick={() => addBlock("paragraph")}><Type size={14} /> Empezar con un párrafo</button><button type="button" onClick={() => addBlock("image")}><Image size={14} /> Añadir imagen</button></div></div>}
@@ -124,7 +108,7 @@ export default function ArticleDraftEditor({ article, canPublish, notice, onChan
       </article>
     </div>
     {gridDialogOpen && <div className="grid-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setGridDialogOpen(false); }}><div className="grid-dialog" role="dialog" aria-modal="true" aria-labelledby="grid-dialog-title"><button className="grid-dialog__close" onClick={() => setGridDialogOpen(false)} aria-label="Cerrar"><X size={18} /></button><p className="eyebrow">Nuevo elemento</p><h2 id="grid-dialog-title">Cuadrícula editorial</h2><p>Elige cómo quieres distribuir los bloques que arrastrarás dentro.</p><div className="grid-dialog__options"><button autoFocus onClick={() => createGrid("left")}><span className="grid-option-preview grid-option-preview--left"><i /><i /></span><strong>Cuadro izquierda</strong><small>Texto o imagen a la izquierda y otro bloque a la derecha.</small></button><button onClick={() => createGrid("right")}><span className="grid-option-preview grid-option-preview--right"><i /><i /></span><strong>Cuadro derecha</strong><small>El bloque principal queda a la derecha.</small></button></div></div></div>}
-  </section>{previewOpen && <CleanArticlePreview article={autoReading ? { ...article, readingTime: formatReadingTime(minutes) } : article} onClose={() => setPreviewOpen(false)} />}</>;
+  </section>{previewOpen && <CleanArticlePreview article={article} onClose={() => setPreviewOpen(false)} />}</>;
 }
 
 function GridResizeHandle({ split, onResize }: { split: number; onResize: (value: number) => void }) {

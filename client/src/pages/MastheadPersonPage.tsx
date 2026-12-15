@@ -73,8 +73,8 @@ export default function MastheadPersonPage() {
   const found = team && params?.slug ? findMastheadPerson(team, decodeURIComponent(params.slug)) : null;
   useEffect(() => { if (found) document.title = `${found.person.name} — LIGHT Website - Revista de estilo`; return () => { document.title = "LIGHT Website - Revista de estilo"; }; }, [found?.person.name]);
 
-  if (!team) return <EditorialPageLayout><PageSkeleton label="Cargando perfil" /></EditorialPageLayout>;
-  if (!found) return <EditorialPageLayout><section className="person-page person-page--missing"><p className="eyebrow">LIGHT / Masthead</p><h1>Este perfil no existe.</h1><Link href="/masthead" className="story-link">Volver al Masthead <ArrowUpRight size={15} /></Link></section></EditorialPageLayout>;
+  if (!team) return <EditorialPageLayout activePath="/masthead"><PageSkeleton label="Cargando perfil" /></EditorialPageLayout>;
+  if (!found) return <EditorialPageLayout activePath="/masthead"><section className="person-page person-page--missing"><p className="eyebrow">LIGHT / Masthead</p><h1>Este perfil no existe.</h1><Link href="/masthead" className="story-link">Volver al Masthead <ArrowUpRight size={15} /></Link></section></EditorialPageLayout>;
 
   const { member, person } = found;
   const portrait = safeImageUrl(person.image);
@@ -84,7 +84,7 @@ export default function MastheadPersonPage() {
   const viewerImages: LightboxImage[] = [...(cover ? [{ src: cover, alt: `Retrato de ${person.name}`, caption: `${person.name} · ${member.role}` }] : []), ...gallery.filter((image) => image !== cover).map((image, index) => ({ src: image, alt: `${person.name}, imagen ${index + 1}`, caption: `${person.name} · Book` }))];
   const openViewer = (src: string) => setViewerIndex(Math.max(0, viewerImages.findIndex((image) => image.src === src)));
 
-  return <EditorialPageLayout>
+  return <EditorialPageLayout activePath="/masthead">
     <MastheadPersonView member={member} person={person} onOpenImage={openViewer} />
     {viewerIndex !== null && viewerImages.length > 0 && <ImageLightbox images={viewerImages} index={Math.min(viewerIndex, viewerImages.length - 1)} onIndexChange={setViewerIndex} onClose={() => setViewerIndex(null)} />}
   </EditorialPageLayout>;

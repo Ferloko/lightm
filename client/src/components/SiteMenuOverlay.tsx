@@ -6,7 +6,7 @@ import MenuThemeToggle from "./MenuThemeToggle";
 import { defaultSiteMenu, useSiteMenu, type SiteMenuContent } from "@/lib/siteMenu";
 import { safeBannerUrl } from "@/lib/pageBanners";
 
-export const siteMenuLinks: [string, string][] = [["Inicio", "/"], ["Lo último", "/latest"], ["Moda", "/moda"], ["Belleza", "/belleza"], ["Eventos", "/eventos"], ["Living", "/living"], ["Runway", "/runway"], ["Masthead", "/masthead"], ["Business", "/business"], ["La revista", "/sobre-moda"], ["About Us", "/about"], ["Archivo", "/archivo"]];
+export const siteMenuLinks: [string, string][] = [["Inicio", "/"], ["Moda", "/moda"], ["Belleza", "/belleza"], ["Eventos", "/eventos"], ["Living", "/living"], ["Runway", "/runway"], ["Masthead", "/masthead"], ["Business", "/business"], ["La revista", "/sobre-moda"], ["About Us", "/about"], ["Archivo", "/archivo"]];
 
 /** The three-line menu, identical on every public page. */
 export default function SiteMenuOverlay({ onClose, note }: { onClose: () => void; note?: string }) {

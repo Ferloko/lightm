@@ -92,7 +92,7 @@ export function sourceForElement(element: Element): string {
   if (path === "/") return "home";
   if (path.startsWith("/archivo")) return "archive";
   if (path.startsWith("/historias/")) return "article";
-  if (/^\/(latest|moda|belleza|eventos|sociedad|living)(\/|$)/.test(path)) return "section";
+  if (/^\/(moda|belleza|eventos|sociedad|living)(\/|$)/.test(path)) return "section";
   return "other";
 }
 

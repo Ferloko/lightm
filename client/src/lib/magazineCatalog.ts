@@ -3,23 +3,14 @@ import { getContentSetting, readCachedSetting, saveContentSetting, useContentSet
 
 export const magazineEditionsKey = "public:magazine-editions";
 
-const volumeOrder = new Intl.Collator("es", { numeric: true });
-export function compareEditionNumbers(a: MagazineEdition, b: MagazineEdition) {
-  return volumeOrder.compare(a.number, b.number);
-}
-
-function emptyPreviewPage(index: number) {
-  return { label: `${String(index + 1).padStart(2, "0")} / Página`, title: "", text: "", image: "" };
-}
-
 function normalizeEditions(value: unknown): MagazineEdition[] {
   if (!Array.isArray(value) || !value.length) return editions;
   return (value as MagazineEdition[]).filter((edition) => edition && typeof edition.number === "string").map((edition) => {
-    // Keep twelve editable slots without borrowing photographs from another volume.
-    const previewPages = Array.isArray(edition.previewPages) ? [...edition.previewPages] : [];
-    while (previewPages.length < 12) previewPages.push(emptyPreviewPage(previewPages.length));
+    const defaults = editions.find((item) => item.number === edition.number)?.previewPages || editions[0].previewPages;
+    const pages = Array.isArray(edition.previewPages) ? edition.previewPages : [];
+    const previewPages = pages.length >= 12 ? pages : [...pages, ...defaults.slice(pages.length, 12)];
     return { ...edition, coverImage: edition.coverImage || (edition.number === "01" ? editions[0].coverImage : ""), previewPages };
-  }).sort(compareEditionNumbers);
+  }).sort((a, b) => a.number.localeCompare(b.number));
 }
 
 /** Last known catalogue (instant, from cache). Use the hook on pages for live data. */
@@ -28,12 +19,18 @@ export async function fetchMagazineEditions(): Promise<MagazineEdition[]> { retu
 export function useMagazineEditions() { return useContentSetting<MagazineEdition[]>(magazineEditionsKey, editions, normalizeEditions); }
 
 export async function saveMagazineEditions(nextEditions: MagazineEdition[]) {
-  return saveContentSetting(magazineEditionsKey, [...nextEditions].sort(compareEditionNumbers));
+  return saveContentSetting(magazineEditionsKey, [...nextEditions].sort((a, b) => a.number.localeCompare(b.number)));
 }
 
 export function createMagazineEdition(existing: MagazineEdition[] = getMagazineEditions()): MagazineEdition {
   const highest = existing.reduce((max, edition) => Math.max(max, Number.parseInt(edition.number, 10) || 0), 0);
   const number = String(highest + 1).padStart(2, "0");
+  const previewPages: MagazineEdition["previewPages"] = Array.from({ length: 12 }, (_, index) => ({
+    label: `${String(index + 1).padStart(2, "0")} / Página`,
+    title: "",
+    text: "",
+    image: "",
+  }));
   return {
     number,
     title: "Nueva edición",
@@ -48,6 +45,6 @@ export function createMagazineEdition(existing: MagazineEdition[] = getMagazineE
     coverImage: "",
     heroImage: "",
     heroPosition: "center",
-    previewPages: Array.from({ length: 12 }, (_, index) => emptyPreviewPage(index)),
+    previewPages,
   };
 }

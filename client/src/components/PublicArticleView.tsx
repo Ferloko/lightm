@@ -16,7 +16,7 @@ export default function PublicArticleView({ article, preview = false }: { articl
   const blocks = article.blocks || [];
   const placed = new Set(blocks.flatMap((block) => block.type === "grid" && block.gridColumns ? [...block.gridColumns.left, ...block.gridColumns.right] : []));
   return <main className="public-article-paper">
-    <div className="public-article-breadcrumb">{preview ? <span className="front-read"><ArrowLeft size={14} /> Archivo</span> : <Link href="/archivo"><ArrowLeft size={14} /> Archivo</Link>}<span>LIGHT / {article.category}</span></div>
+    <div className="public-article-breadcrumb">{preview ? <span><ArrowLeft size={14} /> Archivo</span> : <Link href="/archivo"><ArrowLeft size={14} /> Archivo</Link>}<span>LIGHT / {article.category}</span></div>
     <div className={`public-article-hero-split${heroImageWide ? " public-article-hero-split--wide" : ""}${heroImageVertical ? " public-article-hero-split--vertical" : ""}`}>
       <div className="dynamic-article__intro"><p className="eyebrow">{article.eyebrow || `${article.category} / Historia`}</p><h1>{article.title || "Sin título"}</h1><p>{article.excerpt}</p><div className="dynamic-article__meta"><span>Por {article.author}</span><span>{article.readingTime || "8 min de lectura"}</span><span>{article.date || new Date(article.updatedAt).toLocaleDateString("es-ES")}</span></div></div>
       {article.image && <figure className="public-hero-figure"><img src={article.image} alt={article.title} onLoad={(event) => { const image = event.currentTarget; const ratio = image.naturalWidth / image.naturalHeight; setHeroImageWide(ratio > 4 / 3); setHeroImageVertical(ratio < 3 / 4); }} /><figcaption>{article.imageCaption}</figcaption></figure>}

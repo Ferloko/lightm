@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Eye, FolderPlus, ImageOff, Pencil, Plus, Save, Search, Settings2, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Eye, FolderPlus, ImageOff, Menu, Pencil, Plus, Save, Search, Settings2, Trash2, X } from "lucide-react";
 import { FullscreenPreview, keepLinksInPlace } from "@/components/PagePreview";
-import { FrontLayout } from "@/components/FrontLayout";
 import { BrandView } from "@/pages/BrandPage";
 import { blankRunwayCategory, deleteRemoteRunwayBrand, saveRemoteRunwayBrand, saveRunwayCategories, useRunwayCategories, type RunwayBrand, type RunwayCategory } from "@/lib/runway";
 import { describeError, supabase } from "@/lib/supabase";
@@ -10,6 +9,15 @@ const blank = (categoryId: string): RunwayBrand => ({ id: crypto.randomUUID(), s
 const slugify = (value: string) => value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "marca";
 const ALL = "todas", NONE = "__none__";
 
+/** La hoja pública de la firma, con su cabecera, para la vista previa limpia. */
+function RunwayPage({ brand, category }: { brand: RunwayBrand; category: RunwayCategory | null }) {
+  return <div className="site-shell brand-page">
+    <header className="site-header"><div className="topline"><span className="header-action"><Menu size={20} /><span>Menú</span></span><p>Antes de que esté de moda, está en LIGHT</p><span className="header-action"><Search size={19} strokeWidth={1.4} /><span>Buscar</span></span></div><div className="brand-row"><span className="wordmark">LIGHT</span></div><nav className="main-nav"><span>Moda</span><span>Belleza</span><span>Eventos</span><span>Living</span><span className="nav-active">Runway</span><span>La revista</span></nav></header>
+    <BrandView brand={brand} category={category} />
+  </div>;
+}
+
+/** Crear, renombrar, ordenar y borrar las categorías de Runway. */
 function RunwayCategoriesPanel({ categories, brands, readOnly, onClose }: { categories: RunwayCategory[]; brands: RunwayBrand[]; readOnly: boolean; onClose: () => void }) {
   const [draft, setDraft] = useState<RunwayCategory[]>(categories);
   const [saving, setSaving] = useState(false);
@@ -99,10 +107,10 @@ export default function RunwayManager({ brands, onChange, readOnly = false }: { 
         </fieldset>
         <button type="button" className="admin-secondary place-editor__preview" onClick={() => setCleanPreview(true)}><Eye size={14} /> Vista previa limpia</button>
       </div>
-      <p className="place-editor__hint">{readOnly ? "Solo lectura." : "Haz clic en la temporada, el nombre, la bajada, el texto, las etiquetas o la foto para cambiarlos. Enter o coma añade una etiqueta."}</p>
-      <div className="place-editor__paper" onClickCapture={keepLinksInPlace}><div className="site-shell front press studio-sheet"><BrandView brand={editing} category={categoryOf(editing)} edit={readOnly ? undefined : update} /></div></div>
+      <p className="place-editor__hint">{readOnly ? "Solo lectura." : "Haz clic en el nombre, la bajada, el texto, las etiquetas o la foto para cambiarlos. Enter o coma añade una etiqueta."}</p>
+      <div className="place-editor__paper" onClickCapture={keepLinksInPlace}><div className="site-shell brand-page"><BrandView brand={editing} category={categoryOf(editing)} edit={readOnly ? undefined : update} /></div></div>
     </div>
-    {cleanPreview && <FullscreenPreview onClose={() => setCleanPreview(false)}><FrontLayout><BrandView brand={editing} category={categoryOf(editing)} /></FrontLayout></FullscreenPreview>}
+    {cleanPreview && <FullscreenPreview onClose={() => setCleanPreview(false)}><RunwayPage brand={editing} category={categoryOf(editing)} /></FullscreenPreview>}
     {!readOnly && <footer className="runway-studio__savebar"><span className={dirty ? "is-dirty" : ""}>{notice || (dirty ? "Cambios sin guardar" : "Todo guardado")}</span><div><button className="admin-secondary" type="button" onClick={close}>Cerrar</button><button className="admin-primary" type="button" onClick={() => void save()} disabled={saving || !dirty}><Save size={15} /> {saving ? "Guardando…" : "Guardar firma"}</button></div></footer>}
   </section>;
 

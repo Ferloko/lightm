@@ -26,5 +26,5 @@ export default function ComingSoonGate({ path, children }: { path: string; child
   if (!loaded) return <div className="site-shell coming-soon-loading" aria-busy="true" />; // avoid flashing closed content
   if (!page?.enabled) return <>{children}</>;
   if (isEditor) return <><div className="coming-soon-editor-banner" role="status"><EyeOff size={14} /> <span><strong>{page.label}</strong> está cerrada al público (Próximamente). La ves porque tienes sesión editorial.</span></div>{children}</>;
-  return <ComingSoonPage page={page} />;
+  return <div className="site-shell coming-soon-shell"><header className="site-header"><div className="brand-row"><a className="wordmark" href="/" aria-label="LIGHT inicio">LIGHT</a></div></header><ComingSoonPage page={page} /></div>;
 }

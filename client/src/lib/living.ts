@@ -36,8 +36,6 @@ export type LivingItem = {
   body: string;
   location: string;
   gallery: string[];
-  /** Primera publicación en la guía. Las fichas antiguas conservan su última fecha conocida. */
-  publishedAt?: string;
   updatedAt: string;
 };
 
@@ -145,7 +143,7 @@ function normalizeItem(value: any): LivingItem | null {
     score: clampScore(value.score), idealFor: text(value.idealFor), signature: text(value.signature), date: text(value.date),
     status: livingStatuses.includes(value.status) ? value.status : "Abierto", body: text(value.body), location: text(value.location),
     gallery: Array.isArray(value.gallery) ? value.gallery.filter((url: unknown): url is string => typeof url === "string" && url.trim() !== "").map((url: string) => url.trim()) : [],
-    publishedAt: text(value.publishedAt), updatedAt: text(value.updatedAt),
+    updatedAt: text(value.updatedAt),
   };
 }
 
@@ -201,23 +199,6 @@ export function arrangeLivingGuide(guide: LivingGuide): LivingSection[] {
 }
 export const livingAnchor = (category: Pick<LivingCategory, "id">) => `cat-${category.id}`;
 export const livingCategoryOf = (guide: LivingGuide, item: LivingItem) => guide.categories.find((category) => category.id === item.categoryId) || null;
-
-export type GuideReview = { item: LivingItem; category: LivingCategory };
-
-export function livingReviews(guide: LivingGuide, filter: string, ranked: boolean): GuideReview[] {
-  const categories = new Map(guide.categories.map(category => [category.id, category]));
-  const reviews = guide.items.flatMap(item => {
-    const category = categories.get(item.categoryId);
-    if (!category) return [];
-    if (filter === "picks" ? !isLivingPick(category, item) :
-        filter !== "guia" && filter !== livingAnchor(category)) return [];
-    return [{ item, category }];
-  });
-  const date = (item: LivingItem) => Date.parse(item.publishedAt || item.updatedAt) || 0;
-  return reviews.sort(({ item: a }, { item: b }) =>
-    ranked ? livingScoreOf(b) - livingScoreOf(a) : date(b) - date(a)
-  );
-}
 
 /** Último valor conocido (instantáneo, desde caché). */
 export function getLivingGuide(): LivingGuide { const cached = readCachedSetting<unknown>(livingGuideKey); return cached === null ? defaultLivingGuide : normalizeLivingGuide(cached); }

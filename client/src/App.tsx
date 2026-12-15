@@ -7,12 +7,11 @@ import { trackPageView } from "@/lib/analytics";
 import { startArticleTracking } from "@/lib/articleAnalytics";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Redirect, Route, Switch, useLocation, useRoute } from "wouter";
+import { Redirect, Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 const SiteSearch = lazy(() => import("./components/SiteSearch"));
 import Home from "./pages/Home";
-const LatestPage = lazy(() => import("./pages/LatestPage"));
 const ArticlePage = lazy(() => import("./pages/ArticlePage"));
 const InfoPage = lazy(() => import("./pages/InfoPage"));
 const SectionPage = lazy(() => import("./pages/SectionPage"));
@@ -63,15 +62,13 @@ function PageViewTracker() {
 /** Fades each new page in (opacity only: a transform here would break fixed menus and dialogs) and draws a hairline progress bar. */
 function PageTransition({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const [inDashboard] = useRoute("/admin");
   const first = useRef(true);
   const [navigations, setNavigations] = useState(0);
   useEffect(() => { if (first.current) { first.current = false; return; } document.documentElement.classList.add("has-navigated"); setNavigations((count) => count + 1); }, [location]);
-  return <>{navigations > 0 && <div className="route-progress" key={navigations} aria-hidden="true" />}<div className={inDashboard ? "page-transition" : "page-transition reader-page"} key={location}>{children}</div></>;
+  return <>{navigations > 0 && <div className="route-progress" key={navigations} aria-hidden="true" />}<div className="page-transition" key={location}>{children}</div></>;
 }
 
 function GlobalSearchLayer() {
-  const [inDashboard] = useRoute("/admin");
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const openSearch = () => setOpen(true);
@@ -88,18 +85,13 @@ function GlobalSearchLayer() {
     window.addEventListener("keydown", onKeyDown);
     return () => { window.removeEventListener("light:open-search", openSearch); window.removeEventListener("keydown", onKeyDown); };
   }, []);
-  if (!open) return null;
-  const search = <SiteSearch onClose={() => setOpen(false)} />;
-  return <Suspense fallback={null}>
-    {inDashboard ? search : <div className="reader-search" data-search-dialog>{search}</div>}
-  </Suspense>;
+  return open ? <Suspense fallback={null}><SiteSearch onClose={() => setOpen(false)} /></Suspense> : null;
 }
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/latest" component={LatestPage} />
       <Route path="/moda" component={() => <ComingSoonGate path="/moda"><SectionPage section="moda" /></ComingSoonGate>} />
       <Route path="/belleza" component={() => <ComingSoonGate path="/belleza"><SectionPage section="belleza" /></ComingSoonGate>} />
       <Route path="/eventos" component={() => <ComingSoonGate path="/eventos"><SectionPage section="eventos" /></ComingSoonGate>} />
@@ -131,5 +123,5 @@ function Router() {
 }
 
 export default function App() {
-  return <ErrorBoundary><ThemeProvider defaultTheme="light" switchable><TooltipProvider><Analytics mode="production" /><SpeedInsights /><Toaster /><PageViewTracker /><GlobalSearchLayer /><ScrollAnimations /><PageTransition><Suspense fallback={<div className="min-h-screen route-loading" aria-busy="true" aria-label="Cargando página" />}><Router /></Suspense></PageTransition></TooltipProvider></ThemeProvider></ErrorBoundary>;
+  return <ErrorBoundary><ThemeProvider defaultTheme="light" switchable><TooltipProvider><Analytics mode="production" /><SpeedInsights /><Toaster /><PageViewTracker /><GlobalSearchLayer /><ScrollAnimations /><PageTransition><Suspense fallback={<div className="min-h-screen" aria-busy="true" />}><Router /></Suspense></PageTransition></TooltipProvider></ThemeProvider></ErrorBoundary>;
 }

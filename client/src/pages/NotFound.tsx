@@ -1,9 +1,10 @@
-import { FrontLayout } from "@/components/FrontLayout";
-import { PageCover } from "@/components/Publication";
 import { ArrowUpRight, Search } from "lucide-react";
-import { BannerDraftContext, usePageBanner } from "@/lib/pageBanners";
-import { useContext, useEffect, useState } from "react";
+import HeroText from "@/components/HeroText";
+import { usePageBanner } from "@/lib/pageBanners";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import EditorialPageLayout from "@/components/EditorialPageLayout";
+import HeroArt from "@/components/HeroArt";
 
 // Hosting answers this path with HTTP 404 while still serving the app.
 const NOT_FOUND_PATH = "/404";
@@ -23,9 +24,7 @@ export default function NotFound() {
   const banner = usePageBanner("not-found");
   const [missingPath, setMissingPath] = useState<string | null>(null);
 
-  const draft = useContext(BannerDraftContext);
   useEffect(() => {
-    if (draft) return;
     const robots = document.createElement("meta");
     robots.name = "robots";
     robots.content = "noindex";
@@ -35,56 +34,32 @@ export default function NotFound() {
     // Full-page navigation: a client-side route change sends no request, so no 404 status.
     // The path the visitor tried is kept so the page can still name it after the redirect.
     if (window.location.pathname.replace(/\/$/, "") !== NOT_FOUND_PATH) {
-      try {
-        sessionStorage.setItem(MISSING_PATH_KEY, window.location.pathname);
-      } catch {
-        /* optional */
-      }
+      try { sessionStorage.setItem(MISSING_PATH_KEY, window.location.pathname); } catch { /* optional */ }
       window.location.replace(NOT_FOUND_PATH);
     } else {
-      try {
-        setMissingPath(sessionStorage.getItem(MISSING_PATH_KEY));
-        sessionStorage.removeItem(MISSING_PATH_KEY);
-      } catch {
-        /* optional */
-      }
+      try { setMissingPath(sessionStorage.getItem(MISSING_PATH_KEY)); sessionStorage.removeItem(MISSING_PATH_KEY); } catch { /* optional */ }
     }
 
-    return () => {
-      robots.remove();
-      document.title = "LIGHT Website - Revista de estilo";
-    };
-  }, [draft]);
+    return () => { robots.remove(); document.title = "LIGHT Website - Revista de estilo"; };
+  }, []);
 
-  return (
-    <FrontLayout>
-      <PageCover compact banner={banner}>
-        {missingPath && <p>{missingPath}</p>}
-        <Link className="front-read" href="/">
-          Volver a la portada <ArrowUpRight size={16} />
-        </Link>
-      </PageCover>
-      <section className="front-block">
-        <div className="press-tools">
-          <h2>404 · Quizá buscabas</h2>
-          <button
-            className="front-read"
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("light:open-search"))}
-          >
-            <Search size={16} /> Buscar en LIGHT
-          </button>
+  return <EditorialPageLayout activePath="">
+    <section className="not-found">
+      <div className="not-found__top"><div className="not-found__number" aria-hidden="true"><span>4</span><em>0</em><span>4</span></div><HeroArt editField="image" src={banner.image} position={banner.position} caption="LIGHT / Fuera de edición" /></div>
+      <div className="not-found__copy">
+        <p className="eyebrow" data-edit-field="kicker">{banner.kicker}</p>
+        <h1 data-edit-field="title"><HeroText value={banner.title} /></h1>
+        <p data-edit-field="dek">{banner.dek}</p>
+        {missingPath && <p className="not-found__path"><span>Buscabas</span><code>{missingPath}</code></p>}
+        <div className="not-found__actions">
+          <Link className="admin-primary not-found__home" href="/">Volver a la portada <ArrowUpRight size={15} /></Link>
+          <button className="not-found__search" type="button" onClick={() => window.dispatchEvent(new Event("light:open-search"))}><Search size={15} /> Buscar en LIGHT</button>
         </div>
-        <nav className="press-suggestions" aria-label="Sugerencias">
-          {suggestions.map(([label, href, note]) => (
-            <Link href={href} key={href}>
-              <strong>{label}</strong>
-              <span>{note}</span>
-              <ArrowUpRight size={18} />
-            </Link>
-          ))}
-        </nav>
-      </section>
-    </FrontLayout>
-  );
+      </div>
+      <nav className="not-found__links" aria-label="Sugerencias">
+        <p className="eyebrow">Quizá buscabas</p>
+        {suggestions.map(([label, href, note]) => <Link href={href} key={href}><strong>{label}</strong><small>{note}</small><ArrowUpRight size={16} /></Link>)}
+      </nav>
+    </section>
+  </EditorialPageLayout>;
 }
