@@ -1,11 +1,12 @@
-import SiteMenuOverlay from "@/components/SiteMenuOverlay";
-import { ArrowLeft, ArrowUpRight, Menu, Search, X } from "lucide-react";
+import { FrontLayout } from "@/components/FrontLayout";
+import { ArrowLeft, ArrowUpRight, X } from "lucide-react";
 import { ImageUrlFrame, InlineText } from "@/components/InlineEditing";
-import { useCallback, useEffect, useState } from "react";
-import { fetchRemoteRunwayBrands, getRunwayBrands, useRunwayCategories, type RunwayBrand, type RunwayCategory } from "@/lib/runway";
+import { useState } from "react";
+import { useRunwayCategories, type RunwayBrand, type RunwayCategory } from "@/lib/runway";
 import { Link, useRoute } from "wouter";
-import { RunwayFooter } from "./RunwayPage";
-import EditorialAccessLink from "@/components/EditorialAccessLink";
+import { runwaySlug, useRunwayDirectory } from "@/hooks/useRunwayDirectory";
+import { PageSkeleton } from "@/components/EditorialSkeleton";
+import { Missing } from "@/components/Publication";
 
 /** El contenido de la hoja de una firma: lo usan la página pública y la vista previa del Dashboard. */
 export function BrandView({ brand, category, edit }: { brand: RunwayBrand; category: RunwayCategory | null; edit?: (patch: Partial<RunwayBrand>) => void }) {
@@ -18,12 +19,23 @@ export function BrandView({ brand, category, edit }: { brand: RunwayBrand; categ
 
 export default function BrandPage() {
   const [, params] = useRoute("/runway/:brand");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
-  const [brands, setBrands] = useState<RunwayBrand[]>(getRunwayBrands());
-  useEffect(() => { void fetchRemoteRunwayBrands().then(setBrands); }, []);
+  const { brands, loading } = useRunwayDirectory();
   const [categories] = useRunwayCategories();
-  const brand = params?.brand ? brands.find((item) => item.slug === params.brand) : undefined;
-  if (!brand) return <div className="site-shell brand-page"><main className="brand-missing"><p>Esta marca aún no está en el archivo.</p><Link href="/runway">Volver a Runway <ArrowUpRight size={16} /></Link></main></div>;
-  return <div className="site-shell brand-page"><header className="site-header"><div className="topline"><button className="header-action" type="button" onClick={() => setMenuOpen(true)}><Menu size={20} /><span>Menú</span></button><p>Antes de que esté de moda, está en LIGHT</p><span className="topline__actions"><EditorialAccessLink /><button className="header-action" type="button" onClick={() => window.dispatchEvent(new Event("light:open-search"))}><Search size={19} strokeWidth={1.4} /><span>Buscar</span></button></span></div><div className="brand-row"><Link href="/" className="wordmark">LIGHT</Link></div><nav className="main-nav"><Link href="/moda">Moda</Link><Link href="/belleza">Belleza</Link><Link href="/eventos">Eventos</Link><Link href="/living">Living</Link><Link className="nav-active" href="/runway">Runway</Link><Link href="/sobre-moda">La revista</Link></nav></header>{menuOpen && <SiteMenuOverlay onClose={closeMenu} />}<BrandView brand={brand} category={categories.find((item) => item.id === brand.categoryId) || null} /><RunwayFooter /></div>;
+  const brand = params?.brand ? brands.find((item) => runwaySlug(item) === params.brand) : undefined;
+  const category = categories.find(item => item.id === brand?.categoryId);
+  return <FrontLayout>
+    {loading ? <PageSkeleton label="Cargando marca" /> : !brand ? <Missing title="Esta marca aún no está en el archivo." href="/runway" label="Volver a Runway" /> :
+      <article className="front-block press-brand">
+        <div className="press-portrait">{brand.image && <img src={brand.image} alt={`Pasarela de ${brand.brand}`} />}</div>
+        <div>
+          <Link href="/runway" className="front-read"><ArrowLeft size={15} /> Runway</Link>
+          <p>{[category?.label, brand.season, brand.city].filter(Boolean).join(" · ")}</p>
+          <h1>{brand.brand}</h1>
+          {brand.deck && <p className="press-standfirst">{brand.deck}</p>}
+          {brand.text && <div className="press-brand-copy"><h2>La mirada LIGHT</h2><p>{brand.text}</p></div>}
+          {brand.tags.length > 0 && <p className="press-tags">{brand.tags.join(" / ")}</p>}
+          <Link href="/runway" className="front-read">Explorar todas las marcas <ArrowUpRight size={16} /></Link>
+        </div>
+      </article>}
+  </FrontLayout>;
 }

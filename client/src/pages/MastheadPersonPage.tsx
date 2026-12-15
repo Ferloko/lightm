@@ -1,9 +1,9 @@
+import { FrontLayout } from "@/components/FrontLayout";
 import { ArrowLeft, ArrowUpRight, Globe, MapPin, Plus, Trash2, UserRound, X } from "lucide-react";
 import { ImageUrlFrame, InlineText } from "@/components/InlineEditing";
 import { facebrowserLabel, facebrowserProfileUrl } from "@/lib/facebrowser";
 import { useEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
-import EditorialPageLayout from "@/components/EditorialPageLayout";
 import { fetchMastheadTeam, findMastheadPerson, onMastheadChange, type MastheadMember, type MastheadPerson } from "@/lib/masthead";
 import { safeHref, safeImageUrl } from "@/lib/utils";
 import { PageSkeleton } from "@/components/EditorialSkeleton";
@@ -73,8 +73,8 @@ export default function MastheadPersonPage() {
   const found = team && params?.slug ? findMastheadPerson(team, decodeURIComponent(params.slug)) : null;
   useEffect(() => { if (found) document.title = `${found.person.name} — LIGHT Website - Revista de estilo`; return () => { document.title = "LIGHT Website - Revista de estilo"; }; }, [found?.person.name]);
 
-  if (!team) return <EditorialPageLayout activePath="/masthead"><PageSkeleton label="Cargando perfil" /></EditorialPageLayout>;
-  if (!found) return <EditorialPageLayout activePath="/masthead"><section className="person-page person-page--missing"><p className="eyebrow">LIGHT / Masthead</p><h1>Este perfil no existe.</h1><Link href="/masthead" className="story-link">Volver al Masthead <ArrowUpRight size={15} /></Link></section></EditorialPageLayout>;
+  if (!team) return <FrontLayout className="press-profile"><PageSkeleton label="Cargando perfil" /></FrontLayout>;
+  if (!found) return <FrontLayout className="press-profile"><section className="person-page person-page--missing"><p className="eyebrow">LIGHT / Masthead</p><h1>Este perfil no existe.</h1><Link href="/masthead" className="story-link">Volver al Masthead <ArrowUpRight size={15} /></Link></section></FrontLayout>;
 
   const { member, person } = found;
   const portrait = safeImageUrl(person.image);
@@ -84,8 +84,8 @@ export default function MastheadPersonPage() {
   const viewerImages: LightboxImage[] = [...(cover ? [{ src: cover, alt: `Retrato de ${person.name}`, caption: `${person.name} · ${member.role}` }] : []), ...gallery.filter((image) => image !== cover).map((image, index) => ({ src: image, alt: `${person.name}, imagen ${index + 1}`, caption: `${person.name} · Book` }))];
   const openViewer = (src: string) => setViewerIndex(Math.max(0, viewerImages.findIndex((image) => image.src === src)));
 
-  return <EditorialPageLayout activePath="/masthead">
+  return <FrontLayout className="press-profile">
     <MastheadPersonView member={member} person={person} onOpenImage={openViewer} />
     {viewerIndex !== null && viewerImages.length > 0 && <ImageLightbox images={viewerImages} index={Math.min(viewerIndex, viewerImages.length - 1)} onIndexChange={setViewerIndex} onClose={() => setViewerIndex(null)} />}
-  </EditorialPageLayout>;
+  </FrontLayout>;
 }
