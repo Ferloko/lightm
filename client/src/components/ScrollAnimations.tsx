@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 const selectors = [
-  "main > section",
+  "main:not(.front-main) > section",
   ".story-card",
   ".archive-card",
   ".trend-item",

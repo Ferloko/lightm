@@ -9,9 +9,9 @@ type Slot = { key: PlacementKey; group: "Homepage" | "Archivo"; label: string; d
 
 const emptyPlacement: ArchivePlacement = { spotlight: false, mustRead: false, latest: false, homeHero: false, homeFeature: false, homeSelection: false, order: 1 };
 const slots: Slot[] = [
-  { key: "homeHero", group: "Homepage", label: "Hero", description: "La portada principal: una sola historia, a pantalla completa." },
-  { key: "homeFeature", group: "Homepage", label: "Feature", description: "El bloque editorial principal, imagen y texto en paralelo." },
-  { key: "homeSelection", group: "Homepage", label: "Selección", description: "La cuadrícula de historias del inicio.", usesOrder: true },
+  { key: "homeHero", group: "Homepage", label: "Hero", description: "La historia que abre la portada, con la foto a la izquierda." },
+  { key: "homeFeature", group: "Homepage", label: "Feature", description: "La tarjeta grande de «Lo último»." },
+  { key: "homeSelection", group: "Homepage", label: "Selección", description: "Las historias que acompañan a la tarjeta principal de «Lo último».", usesOrder: true },
   { key: "spotlight", group: "Archivo", label: "Spotlight", description: "El destacado que abre el Archivo." },
   { key: "mustRead", group: "Archivo", label: "Must-Reads", description: "La lista de lecturas imprescindibles.", usesOrder: true },
   { key: "latest", group: "Archivo", label: "Latest issue", description: "La cuadrícula de historias recientes." },
@@ -29,7 +29,7 @@ function Ghost({ className = "" }: { className?: string }) {
 
 /**
  * Miniature of the real slot, built with the same composition the public page uses
- * (Home: hero, feature-grid, story-grid; Archivo: spotlight, must-reads, latest grid).
+ * (Home: cover and latest stories; Archivo: spotlight, must-reads, latest grid).
  */
 function SlotPreview({ slot, article }: { slot: Slot; article: EditorialArticle }) {
   const img = article.image ? <img src={article.image} alt="" /> : <span className="slot-mini__noimg">LIGHT</span>;
@@ -39,9 +39,24 @@ function SlotPreview({ slot, article }: { slot: Slot; article: EditorialArticle 
   const author = article.author || "LIGHT";
   const date = article.date || "";
   const body = {
-    homeHero: <div className="slot-mini slot-mini--hero"><div className="slot-mini__copy"><p className="slot-mini__kicker"><i />{category} / Homepage</p><h4 className="slot-mini__display">{title}</h4><p className="slot-mini__dek">{excerpt}</p><span className="slot-mini__link">Descubrir la portada ↗</span></div><div className="slot-mini__frame"><div className="slot-mini__img">{img}</div><div className="slot-mini__caption"><span>01 — 01</span><span>{author}</span></div></div></div>,
-    homeFeature: <div className="slot-mini slot-mini--feature"><div><div className="slot-mini__img">{img}</div><div className="slot-mini__caption"><span>02</span><span>{title}</span></div></div><div className="slot-mini__copy"><p className="slot-mini__kicker"><i />{category}</p><h4 className="slot-mini__display">{title}</h4><p className="slot-mini__dek">{excerpt}</p><div className="slot-mini__meta"><span>Por {author}</span><span>{article.readingTime || "8 min"}</span></div><span className="slot-mini__link">Leer el artículo ↗</span></div><aside className="slot-mini__aside"><span>Estudio / 2026</span><q>La elegancia no es una respuesta…</q></aside></div>,
-    homeSelection: <div className="slot-mini slot-mini--selection"><p className="slot-mini__kicker"><i />Selección LIGHT</p><h4 className="slot-mini__section-title">Historias para <em>quedarse.</em></h4><div className="slot-mini__cards"><div className="slot-mini__card is-current"><div className="slot-mini__img">{img}</div><p className="slot-mini__label">{category}</p><h5>{title}</h5><span className="slot-mini__link">Leer historia ↗</span></div><Ghost /><Ghost /></div></div>,
+    homeHero: <div className="slot-mini slot-mini--hero">
+      <div className="slot-mini__img">{img}</div>
+      <div className="slot-mini__copy"><p className="slot-mini__kicker">{category}</p><h4 className="slot-mini__display">{title}</h4><p className="slot-mini__dek">{excerpt}</p><span className="slot-mini__link">Leer historia ↗</span></div>
+    </div>,
+    homeFeature: <div className="slot-mini slot-mini--front">
+      <h4 className="slot-mini__section-title">Lo último</h4>
+      <div className="slot-mini__cards">
+        <div className="slot-mini__card is-current"><div className="slot-mini__img">{img}</div><h5>{title}</h5><p className="slot-mini__dek">{excerpt}</p></div>
+        <Ghost /><Ghost /><Ghost /><Ghost />
+      </div>
+    </div>,
+    homeSelection: <div className="slot-mini slot-mini--front">
+      <h4 className="slot-mini__section-title">Lo último</h4>
+      <div className="slot-mini__cards">
+        <Ghost /><div className="slot-mini__card is-current"><div className="slot-mini__img">{img}</div><p className="slot-mini__label">{category}</p><h5>{title}</h5></div>
+        <Ghost /><Ghost /><Ghost />
+      </div>
+    </div>,
     spotlight: <div className="slot-mini slot-mini--spotlight"><div className="slot-mini__tilt"><div className="slot-mini__img">{img}</div></div><div className="slot-mini__copy"><p className="slot-mini__label">Spotlight / {category}</p><h4 className="slot-mini__display">{title}</h4><p className="slot-mini__dek">{excerpt}</p><span className="slot-mini__link">Abrir spotlight ↗</span></div></div>,
     mustRead: <div className="slot-mini slot-mini--mustreads"><p className="slot-mini__label slot-mini__center">LIGHT / Selección editorial</p><h4 className="slot-mini__center slot-mini__caps">Must-Reads</h4><div className="slot-mini__mr"><div className="slot-mini__mr-lead is-current"><div className="slot-mini__img">{img}</div><p className="slot-mini__label">{category}{date && ` · ${date}`}</p><h5>{title}</h5><span className="slot-mini__by">By {author}</span></div><ol className="slot-mini__mr-list">{["02", "03", "04"].map((n) => <li key={n}><div className="slot-mini__img" /><div><i /><i /></div><b>{n}</b></li>)}</ol></div><p className="slot-mini__hint">Con orden 1 ocupa el lugar grande; con otro número pasa a la lista de la derecha.</p></div>,
     latest: <div className="slot-mini slot-mini--latest"><div className="slot-mini__cards"><div className="slot-mini__card is-current"><div className="slot-mini__img">{img}<b>01</b></div><p className="slot-mini__label">{category}</p><h5>{title}</h5><span className="slot-mini__link">Leer historia ↗</span></div><Ghost className="is-tall" /><Ghost className="is-tall" /></div></div>,
