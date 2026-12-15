@@ -3,7 +3,7 @@ import { ArrowUp, Menu, Search } from "lucide-react";
 import { Link, useLocation, useRoute } from "wouter";
 import SiteMenuOverlay from "@/components/SiteMenuOverlay";
 import EditorialAccessLink from "@/components/EditorialAccessLink";
-import { SiteFooter } from "@/components/EditorialPageLayout";
+import { createPortal } from "react-dom";
 import { subscribeToNewsletter } from "@/lib/newsletter";
 import { homeSections } from "@/lib/homeLayout";
 import FollowLinks from "@/components/FollowLinks";
@@ -55,7 +55,7 @@ function Header() {
           Archivo
         </Link>
       </nav>
-      {menuOpen && <SiteMenuOverlay onClose={() => setMenuOpen(false)} />}
+      {menuOpen && createPortal(<SiteMenuOverlay onClose={() => setMenuOpen(false)} />, document.body)}
     </>
   );
 }
@@ -170,7 +170,7 @@ export function FrontLayout({
   }, []);
 
   return (
-    <div className={`site-shell home-page front ${inDashboard ? "" : "press"} ${className}`}>
+    <div className={`site-shell home-page front press ${className}`}>
       <Header />
       {hasMain ? (
         children
@@ -179,16 +179,18 @@ export function FrontLayout({
           {children}
         </main>
       )}
-      {inDashboard ? <SiteFooter /> : <ReaderFooter />}
-      <button
-        className={`home-back-to-top ${showBackToTop ? "is-visible" : ""}`}
-        type="button"
-        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        aria-label="Volver arriba"
-        tabIndex={showBackToTop ? 0 : -1}
-      >
-        <ArrowUp size={16} />
-      </button>
+      <ReaderFooter />
+      {!inDashboard && (
+        <button
+          className={`home-back-to-top ${showBackToTop ? "is-visible" : ""}`}
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Volver arriba"
+          tabIndex={showBackToTop ? 0 : -1}
+        >
+          <ArrowUp size={16} />
+        </button>
+      )}
     </div>
   );
 }

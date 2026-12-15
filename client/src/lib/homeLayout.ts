@@ -13,16 +13,19 @@ export function newestFirst(articles: EditorialArticle[]) {
 }
 
 export function homeLayout(articles: EditorialArticle[], placements: ArchivePlacements) {
-  const ordered = [...articles].sort((a, b) =>
+  const recent = newestFirst(articles);
+  const ordered = [...recent].sort((a, b) =>
     (placements[a.id]?.order ?? 99) - (placements[b.id]?.order ?? 99)
   );
-  const recent = newestFirst(articles);
   const featured = articles.filter(a => a.isFeatured).sort((a, b) => a.featuredOrder - b.featuredOrder);
-  const hero = ordered.find(a => placements[a.id]?.homeHero) ?? featured[0] ?? recent[0];
-  const lead = ordered.find(a => placements[a.id]?.homeFeature && a.id !== hero?.id);
+  const heroes = ordered.filter(a => placements[a.id]?.homeHero);
+  const fallback = featured[0] ?? recent[0];
+  if (!heroes.length && fallback) heroes.push(fallback);
+  const seen = new Set(heroes.map(article => article.id));
+  const lead = ordered.find(a => placements[a.id]?.homeFeature && !seen.has(a.id));
   const selected = ordered.filter(a => placements[a.id]?.homeSelection);
   // Las selecciones manuales tienen prioridad. Las publicaciones recientes completan la cuadrícula.
-  const seen = new Set([hero?.id, lead?.id]);
+  if (lead) seen.add(lead.id);
   const stories = [...selected, ...recent].filter(article => {
     if (seen.has(article.id)) return false;
     seen.add(article.id);
@@ -33,5 +36,5 @@ export function homeLayout(articles: EditorialArticle[], placements: ArchivePlac
     stories: recent.filter(a => a.category.trim().toLowerCase() === label.toLowerCase()).slice(0, 3),
   })).filter(group => group.stories.length > 0);
 
-  return { hero, lead, stories, categories };
+  return { hero: heroes[0], heroes, lead, stories, categories };
 }

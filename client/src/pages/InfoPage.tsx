@@ -86,7 +86,7 @@ const legalSections = {
 function MagazineCatalog({ note }: { note: string }) {
   const [editions, loading] = useMagazineEditions();
   return (
-    <section id="ediciones" className="front-block">
+    <section id="ediciones" className="front-block press-editions">
       <div className="front-heading">
         <h2>Ediciones digitales</h2>
         <span>

@@ -48,7 +48,7 @@ html.dark .front {
 .front-cover__copy { display: grid; align-items: center; padding: clamp(30px,4.6vw,98px); isolation: isolate; }
 .front-cover__wash { z-index: -1; transform: scale(1.4); filter: blur(46px) saturate(.8); opacity: .34; }
 .front-cover__copy > div > span:first-child { display: block; margin-bottom: 16px; font-size: 13px; font-weight: 600; }
-.front-cover h1 { font-size: clamp(30px, 2.75vw, 58px); line-height: 1; text-wrap: balance; }
+.front-cover :is(h1,.cover-title) { font-size: clamp(30px, 2.75vw, 58px); line-height: 1; text-wrap: balance; }
 .front-cover p { margin: 22px 0 0; font-size: clamp(15px,1.13vw,21px); letter-spacing: -.025em; line-height: 1.42; overflow-wrap: anywhere; }
 .front-read, .front-heading a { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; }
 .front-cover .front-read, .front-voices .front-read { margin-top: 26px; border-bottom: 1px solid; padding-bottom: 4px; }
@@ -101,7 +101,7 @@ html.dark .front {
 .front-issues .front-heading > div { display: flex; gap: 10px; }
 .front-issues button { padding: 8px; }
 .front-issues button:disabled { opacity: .3; }
-.front-shelf { display: grid; grid-auto-flow: column; grid-auto-columns: 21%; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.front-shelf { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 48px) / 4); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .front-shelf:is([data-count="1"],[data-count="2"],[data-count="3"],[data-count="4"]) { grid-auto-columns: minmax(0, 1fr); }
 .front-shelf a { min-width: 0; scroll-snap-align: start; }
 .front-shelf a:focus-visible { outline-offset: -3px; }
@@ -137,7 +137,7 @@ html.dark .front {
   .front-cover__visual { aspect-ratio: 16/10; }
   .front-cover__copy { padding: 23px 20px 26px; }
   .front-cover__copy > div > span:first-child { margin-bottom: 9px; }
-  .front-cover h1 { font-size: clamp(28px,7.3vw,42px); }
+  .front-cover :is(h1,.cover-title) { font-size: clamp(28px,7.3vw,42px); }
   .front-letter h2 { font-size: clamp(20px,5.5vw,25px); }
   .front-letter form { grid-template-columns: 1.4fr 1fr; }
   .front-letter input, .front .front-letter form button { height: 42px; padding: 0 8px; }
@@ -156,6 +156,36 @@ html.dark .front {
   .front-row { grid-template-columns: 1fr; gap: 22px; }
   .front-row .front-story:only-child { display: block; }
   .front-row .front-story h3, .front-row .front-story:only-child h3 { font-size: 20px; }
-  .front-shelf, .front-issues .front-shelf[data-count] { grid-auto-columns: min(61vw,245px); gap: 12px; }
+  .front-shelf, .front-issues .front-shelf[data-count] { grid-auto-columns: calc((100% - 12px) / 2); gap: 12px; }
   .front-voices { grid-template-columns: 1fr; gap: 25px; padding: 24px; }
+}
+
+/* The tallest cover sets the height so the content below stays in place. */
+.front-slider { display: grid; position: relative; isolation: isolate; margin: 0 clamp(8px,.8vw,16px); }
+.front-slide { grid-area: 1/1; display: grid; min-width: 0; opacity: 0; pointer-events: none; }
+.front-slide[data-active=true] { opacity: 1; z-index: 1; pointer-events: auto; }
+.front-slide .front-cover { margin: 0; }
+.front-slide .cover-title { font-weight: 700; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.front-slide .front-cover__copy { padding-bottom: max(70px,5vw); }
+.front-slider__controls { position: absolute; right: 18px; bottom: 13px; display: flex; align-items: center; z-index: 2; color: #fff; }
+.front-slider__controls span { font: 600 12px var(--sans); font-variant-numeric: tabular-nums; }
+.front .front-slider__controls button { display: grid; place-items: center; background: transparent; color: inherit; border: 0; width: 42px; height: 42px; cursor: pointer; }
+.front-slider__controls button:last-child { margin-left: 4px; }
+.front-slider__controls button:hover { opacity: .72; }
+.front-slider__track { position: absolute; inset: auto 0 0; z-index: 2; height: 3px; background: #ffffff38; pointer-events: none; }
+.front-slider__track span { display: block; background: #fff; height: 100%; transform-origin: left; }
+@keyframes cover-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .front-slider__track span { animation: cover-progress 5s linear infinite; }
+  .front-slide { transition: opacity .65s ease; }
+}
+@media (max-width:760px) {
+  .front-slider { margin: 0 8px; }
+  .front-slide .front-cover p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .front-slide .front-cover { grid-template-rows: auto 1fr; }
+  .front-slide .front-cover__copy { align-items: start; padding-bottom: 62px; }
+  .front-slider__controls { bottom: 9px; right: 8px; }
+}
+@media (max-width: 375px) {
+  .front-issues .front-shelf[data-count] { grid-auto-columns: 100%; }
 }
