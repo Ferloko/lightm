@@ -133,18 +133,24 @@ body:has(.reader-page) .lightbox button { border-radius: 0; }
 .press-suggestions strong { font-size: 20px; letter-spacing: -.035em; }
 .press-suggestions span { color: var(--front-secondary); font-size: 15px; }
 
+/* Mantener el menú fijo sin aplicar la tipografía de portada a las fichas. */
+.editorial-navigation { display: contents; }
+.editorial-navigation .front-mast { background: var(--front-bg); }
+
 /* La revista */
 .front .press-editions, .front .press-issue { width: calc(100% - 2 * clamp(16px,4.6vw,100px)); }
-.press .press-catalog { display: grid; grid-template-columns: repeat(auto-fill,minmax(255px,1fr)); gap: 36px clamp(16px,2vw,40px); }
-.press-catalog .press-story { width: 100%; max-width: 350px; }
-@media (min-width: 761px) {
-  .press .press-catalog:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3,minmax(0,350px)); justify-content: space-between; }
+.press .press-catalog {
+  --catalog-gap: clamp(14px,1.35vw,30px);
+  display: grid;
+  /* Reservar las columnas vacías para que las últimas portadas queden a la izquierda. */
+  grid-template-columns: repeat(auto-fill,minmax(max(225px, (100% - 5 * var(--catalog-gap)) / 6), 1fr));
+  gap: 36px var(--catalog-gap);
 }
 @media (max-width: 760px) {
   .press .press-catalog { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 500px) {
-  .press .press-catalog { grid-template-columns: minmax(0,1fr); justify-items: center; }
+  .press .press-catalog { grid-template-columns: minmax(0,1fr); }
 }
 
 .press-catalog .press-photo { aspect-ratio: 1/1.414; background: transparent; }

@@ -1,18 +1,7 @@
-import { ArrowUpRight, Mail, Menu, Search, X } from "lucide-react";
+import { Mail } from "lucide-react";
 import FollowLinks from "@/components/FollowLinks";
-import { useState } from "react";
+import { FrontHeader } from "@/components/FrontLayout";
 import { Link } from "wouter";
-import SiteMenuOverlay from "@/components/SiteMenuOverlay";
-import EditorialAccessLink from "@/components/EditorialAccessLink";
-
-const navigation = [
-  ["Moda", "/moda"],
-  ["Belleza", "/belleza"],
-  ["Eventos", "/eventos"],
-  ["Living", "/living"],
-  ["Runway", "/runway"],
-  ["La revista", "/sobre-moda"],
-];
 
 export function SiteFooter() {
   return <footer className="site-footer">
@@ -27,16 +16,14 @@ export function SiteFooter() {
   </footer>;
 }
 
-export default function EditorialPageLayout({ activePath, children }: { activePath: string; children: React.ReactNode }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  return <div className="site-shell editorial-page">
-    <header className="site-header">
-      <div className="topline"><button className="header-action" type="button" onClick={() => setMenuOpen(true)}><Menu size={19} /><span>Menú</span></button><p>Antes de que esté de moda, está en LIGHT</p><span className="topline__actions"><EditorialAccessLink /><button className="header-action" type="button" onClick={() => window.dispatchEvent(new Event("light:open-search"))}><Search size={18} /><span>Buscar</span></button></span></div>
-      <div className="brand-row"><Link href="/" className="wordmark" aria-label="LIGHT inicio">LIGHT</Link></div>
-      <nav className="main-nav" aria-label="Navegación principal">{navigation.map(([label, href]) => <Link className={activePath === href ? "nav-active" : ""} href={href} key={href}>{label}</Link>)}</nav>
-    </header>
-    {menuOpen && <SiteMenuOverlay onClose={() => setMenuOpen(false)} />}
-    <main>{children}</main>
-    <SiteFooter />
-  </div>;
+export default function EditorialPageLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="site-shell editorial-page">
+      <div className="front press editorial-navigation">
+        <FrontHeader />
+      </div>
+      <main>{children}</main>
+      <SiteFooter />
+    </div>
+  );
 }

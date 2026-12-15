@@ -34,7 +34,7 @@ export default function MastheadPage() {
   const staffed = team.filter((member) => member.people.length > 0);
   const peopleCount = staffed.reduce((total, member) => total + member.people.length, 0);
 
-  return <EditorialPageLayout activePath="/masthead">
+  return <EditorialPageLayout>
     <section className="masthead-hero" data-edit-field="image" style={!banner.ready ? { backgroundImage: "none" } : banner.custom ? { backgroundImage: `url(${JSON.stringify(banner.image)})`, backgroundPosition: banner.position } : undefined}>
       <p className="eyebrow" data-edit-field="kicker">{banner.kicker}</p>
       <h1 data-edit-field="title"><HeroText value={banner.title} /></h1>

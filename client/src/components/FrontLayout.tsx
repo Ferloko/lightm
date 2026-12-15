@@ -10,7 +10,7 @@ import FollowLinks from "@/components/FollowLinks";
 import "@/styles/home.css";
 import "@/styles/public.css";
 
-function Header() {
+export function FrontHeader() {
   const [location] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const current = (path: string) =>
@@ -171,7 +171,7 @@ export function FrontLayout({
 
   return (
     <div className={`site-shell home-page front press ${className}`}>
-      <Header />
+      <FrontHeader />
       {hasMain ? (
         children
       ) : (
