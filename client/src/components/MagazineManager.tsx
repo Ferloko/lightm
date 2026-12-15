@@ -1,9 +1,12 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronLeft, Monitor, Plus, RotateCcw, Save, Smartphone, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronLeft, Eye, Monitor, Plus, RotateCcw, Save, Smartphone, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { describeError, supabase } from "@/lib/supabase";
 import { compareEditionNumbers, createMagazineEdition, saveMagazineEditions } from "@/lib/magazineCatalog";
 import type { MagazineEdition } from "@/lib/magazines";
-import { ImageUrlButton, ImageUrlFrame, InlineText } from "@/components/InlineEditing";
+import { EditionPresentation } from "./EditionPresentation";
+import { FrontLayout } from "./FrontLayout";
+import { FullscreenPreview, keepLinksInPlace } from "./PagePreview";
+import { ImageUrlFrame, InlineText } from "@/components/InlineEditing";
 import { safeImageUrl } from "@/lib/utils";
 import FlipbookUploader from "@/components/FlipbookUploader";
 import { hasFlipbook } from "@/lib/flipbook";
@@ -17,6 +20,7 @@ export default function MagazineManager({ editions, onChange, readOnly = false }
   const [original, setOriginal] = useState<MagazineEdition | null>(null);
   const [originalNumber, setOriginalNumber] = useState<string | null>(null);
   const [selectedPage, setSelectedPage] = useState<number | null>(null);
+  const [preview, setPreview] = useState(false);
   const [device, setDevice] = useState<Device>("desktop");
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
@@ -73,44 +77,37 @@ export default function MagazineManager({ editions, onChange, readOnly = false }
 
   /* ── Editor ── */
   const page = selectedPage !== null ? editing.previewPages[selectedPage] : null;
-  const heroImage = safeImageUrl(editing.heroImage);
   return <section className="wysiwyg-manager edition-editor">
     <header className="wysiwyg-toolbar">
       <div><button type="button" className="edition-editor__back" onClick={close}><ChevronLeft size={14} /> Ediciones</button><h2>{originalNumber ? `Edición ${editing.number}` : "Nueva edición"}</h2></div>
       <div className="wysiwyg-toolbar__actions">
         <div className="wysiwyg-devices" role="group" aria-label="Tamaño de la vista"><button type="button" className={device === "desktop" ? "is-active" : ""} onClick={() => setDevice("desktop")} aria-label="Ordenador"><Monitor size={15} /></button><button type="button" className={device === "mobile" ? "is-active" : ""} onClick={() => setDevice("mobile")} aria-label="Móvil"><Smartphone size={15} /></button></div>
+        <button type="button" className="admin-secondary" onClick={() => setPreview(true)}><Eye size={14} /> Vista previa limpia</button>
         {originalNumber && <a className="admin-secondary" href={`/revista/${originalNumber}`} target="_blank" rel="noreferrer">Ver pública <ArrowUpRight size={13} /></a>}
         {!readOnly && <button type="button" className="admin-secondary" onClick={() => original && setEditing(original)} disabled={!dirty}><RotateCcw size={14} /> Descartar</button>}
         {!readOnly && <button type="button" className="admin-primary" onClick={() => void save()} disabled={saving || (!dirty && Boolean(originalNumber))}><Save size={15} /> {saving ? "Guardando…" : dirty || !originalNumber ? "Guardar edición" : "Guardado"}</button>}
       </div>
     </header>
     {notice && <p className="admin-notice" role="status">{notice}</p>}
-    <p className="wysiwyg-hint">Escribe sobre el título y la descripción, haz clic en la portada para cambiarla y selecciona una página para editarla en el panel. Así se verá la edición pública.</p>
+    <p className="wysiwyg-hint">Escribe sobre el título y la descripción, haz clic en la portada para cambiarla y selecciona una página para editarla en el panel. Ajusta el banner y la fecha en el panel de la edición.</p>
 
     <div className="edition-editor__layout">
       <div className={`wysiwyg-stage wysiwyg-stage--${device}`}>
-        <div className="wysiwyg-canvas edition-canvas">
-          <section className={`magazine-edition-heading${heroImage ? ` magazine-edition-heading--hero magazine-edition-heading--${editing.heroPosition || "center"}` : ""}`}>
-            {heroImage && <img className="magazine-edition-heading__image" src={heroImage} alt="" />}
-            <ImageUrlButton className="edition-canvas__banner-button" src={editing.heroImage || ""} onChange={(heroImage) => update({ heroImage })} label="Banner" readOnly={readOnly} />
-            <div className="magazine-edition-heading__copy"><p className="eyebrow">LIGHT / Edición {editing.number || "00"}</p><h1><InlineText multiline value={editing.title} onChange={(title) => update({ title })} placeholder="Título de la edición" readOnly={readOnly} ariaLabel="Título" /></h1></div>
-            <p><InlineText multiline value={editing.dek} onChange={(dek) => update({ dek })} placeholder="Una frase que presente la edición" readOnly={readOnly} ariaLabel="Descripción" /></p>
-          </section>
-          <section className="magazine-spread">
-            <div className="magazine-spread__cover">
-              <ImageUrlFrame className="magazine-cover-art magazine-cover-art--image-only edition-canvas__cover" src={editing.coverImage} onChange={(coverImage) => update({ coverImage })} emptyLabel="Haz clic para añadir la portada" readOnly={readOnly} />
-              <div className="magazine-spread__cover-meta"><span><InlineText value={editing.date} onChange={(date) => update({ date })} placeholder="Fecha o etiqueta" readOnly={readOnly} ariaLabel="Fecha o etiqueta" /></span><span>LIGHT / {editing.number}</span></div>
-            </div>
-            <div className="magazine-spread__preview">
-              <div className="magazine-spread__preview-head"><p className="eyebrow">Algunas páginas</p><span>Una vista de la edición</span></div>
-              <div className="magazine-pages-grid">{editing.previewPages.slice(0, 12).map((item, index) => {
-                const src = safeImageUrl(item.image);
-                return <article className={`magazine-preview-page edition-canvas__page${selectedPage === index ? " is-selected" : ""}`} key={index}><button type="button" onClick={() => setSelectedPage(selectedPage === index ? null : index)} aria-label={`Página ${index + 1}`} aria-pressed={selectedPage === index}><div className="magazine-preview-page__art magazine-preview-page__art--image-only">{src ? <img src={src} alt="" /> : <span className="edition-canvas__page-empty">{String(index + 1).padStart(2, "0")}</span>}</div><b className="edition-canvas__page-number">{String(index + 1).padStart(2, "0")}</b></button></article>;
-              })}</div>
-            </div>
-          </section>
+        <div className="wysiwyg-canvas studio-edition front press" onClickCapture={keepLinksInPlace}>
+          <EditionPresentation edition={editing}
+            onPreview={index => setSelectedPage(index === selectedPage ? null : index)}
+            editor={{
+              title: <InlineText multiline value={editing.title} onChange={title => update({ title })} placeholder="Título de la edición" readOnly={readOnly} ariaLabel="Título" />,
+              dek: <InlineText multiline value={editing.dek} onChange={dek => update({ dek })} placeholder="Descripción de la edición" readOnly={readOnly} ariaLabel="Descripción" />,
+              cover: <ImageUrlFrame className="press-issue__cover" src={editing.coverImage} onChange={coverImage => update({ coverImage })} emptyLabel="Añadir portada" readOnly={readOnly} />,
+              selected: selectedPage,
+            }}
+          />
         </div>
       </div>
+      {preview && <FullscreenPreview onClose={() => setPreview(false)}>
+        <FrontLayout><EditionPresentation edition={editing} /></FrontLayout>
+      </FullscreenPreview>}
 
       <aside className="edition-panel" aria-label="Ajustes de la edición">
         {page && selectedPage !== null ? <fieldset className="edition-panel__group" disabled={readOnly}>

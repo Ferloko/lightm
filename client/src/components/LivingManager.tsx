@@ -156,7 +156,7 @@ export default function LivingManager({ readOnly = false }: { readOnly?: boolean
         </div>
         <p className="place-editor__hint">{featured && category?.featuredId && !isFeatured(editing) ? "Al guardar, esta reseña sustituirá al LIGHT Pick actual de la categoría." : readOnly ? "Solo lectura." : "Haz clic en cualquier texto o imagen de la hoja para cambiarlo. Los bloques de la reseña se suben, bajan o quitan con la barra que aparece al pasar el ratón."}</p>
         <div className="place-editor__paper" onClickCapture={keepLinksInPlace} ref={paperRef}>
-          <div className={readOnly ? "site-shell front" : "site-shell living-page living-guide lgd"}><LivingItemView guide={editGuide} item={editItem} category={editCategory} edit={readOnly ? undefined : { update, blocks, setBlocks }} /></div>
+          <div className="site-shell front press studio-sheet"><LivingItemView guide={editGuide} item={editItem} category={editCategory} edit={readOnly ? undefined : { update, blocks, setBlocks }} /></div>
         </div>
       </div>
       {cleanPreview && category && <FullscreenPreview onClose={() => setCleanPreview(false)}><FrontLayout><LivingItemView guide={editGuide} item={editItem} category={category} /></FrontLayout></FullscreenPreview>}

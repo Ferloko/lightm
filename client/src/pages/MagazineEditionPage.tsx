@@ -1,10 +1,10 @@
 import { FrontLayout } from "@/components/FrontLayout";
-import { Missing, PageCover } from "@/components/Publication";
+import { Missing } from "@/components/Publication";
+import { EditionPresentation, samplePages } from "@/components/EditionPresentation";
 import ImageLightbox from "@/components/ImageLightbox";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { safeImageUrl } from "@/lib/utils";
-import { ArrowLeft, Check, Link2, X } from "lucide-react";
-import { Link, useRoute } from "wouter";
+import { Check, Link2, X } from "lucide-react";
+import { useRoute } from "wouter";
 import { useMagazineEditions } from "@/lib/magazineCatalog";
 import { PageSkeleton } from "@/components/EditorialSkeleton";
 import { hasFlipbook } from "@/lib/flipbook";
@@ -60,7 +60,6 @@ export default function MagazineEditionPage() {
   const readerProps = edition.embedHtml
     ? { srcDoc: edition.embedHtml, sandbox: "allow-scripts allow-popups allow-presentation allow-forms" }
     : { src: edition.iframe || edition.src };
-  const heroImage = safeImageUrl(edition.heroImage);
   const ownReader = hasFlipbook(edition) ? edition.flipbook : null;
   const copyReaderLink = async () => {
     const url = `${window.location.origin}/revista/${edition.number}#leer`;
@@ -72,67 +71,17 @@ export default function MagazineEditionPage() {
       window.prompt("Copia este enlace", url);
     }
   };
-  const cover = safeImageUrl(edition.coverImage);
-  const pages = edition.previewPages.slice(0, 12).flatMap((page, index) => {
-    const src = safeImageUrl(page.image);
-    return src
-      ? [
-          {
-            src,
-            alt: `Página ${index + 1} de ${edition.title}`,
-            caption: [page.label, page.title, page.text].filter(Boolean).join(" · "),
-          },
-        ]
-      : [];
-  });
+  const pages = samplePages(edition);
   const available = Boolean(ownReader || edition.embedHtml || edition.iframe || edition.src);
   return (
     <FrontLayout>
-      <PageCover
-        compact
-        banner={{
-          image: heroImage,
-          position: edition.heroPosition,
-          kicker: `LIGHT / Vol. ${edition.number} · ${edition.date}`,
-          title: edition.title,
-          dek: edition.dek,
-        }}
-      >
-        <Link href="/sobre-moda" className="front-read">
-          <ArrowLeft size={15} /> Todas las ediciones
-        </Link>
-      </PageCover>
-      <section className="front-block press-issue" aria-labelledby="inside-edition">
-        <header className="front-heading">
-          <div>
-            <h2 id="inside-edition">Dentro de la edición</h2>
-            <p>{pages.length ? "Selecciona una página para ampliarla." : edition.coverNote}</p>
-          </div>
-          <button
-            id="open-edition"
-            type="button"
-            className="front-catalog"
-            disabled={!available}
-            aria-expanded={isReaderOpen}
-            aria-controls="magazine-inline-reader"
-            onClick={() => (isReaderOpen ? closeReader() : setIsReaderOpen(true))}
-          >
-            {!available ? "Próximamente" : isReaderOpen ? "Cerrar edición" : "Abrir edición completa"}
-          </button>
-        </header>
-        <div className="press-issue__layout">
-          {cover && <img className="press-issue__cover" src={cover} alt={`Portada de ${edition.title}`} />}
-          {pages.length > 0 && (
-            <div className="press-samples">
-              {pages.map((page, index) => (
-                <button type="button" key={index} onClick={() => setPreview(index)}>
-                  <img src={page.src} alt={page.alt} loading="lazy" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+      <EditionPresentation
+        edition={edition}
+        pages={pages}
+        readerOpen={isReaderOpen}
+        onToggleReader={() => (isReaderOpen ? closeReader() : setIsReaderOpen(true))}
+        onPreview={setPreview}
+      />
       {preview !== null && pages[preview] && (
         <ImageLightbox images={pages} index={preview} onIndexChange={setPreview} onClose={() => setPreview(null)} />
       )}

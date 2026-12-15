@@ -14,10 +14,12 @@ export function PageCover({
   banner,
   children,
   compact = false,
+  fields,
 }: {
   banner: Cover;
   children?: ReactNode;
   compact?: boolean;
+  fields?: { title: ReactNode; dek: ReactNode };
 }) {
   const image = safeImageUrl(banner.image);
   const pending = banner.ready === false;
@@ -34,9 +36,9 @@ export function PageCover({
         <div>
           <span data-edit-field="kicker">{banner.kicker.replace(/\s*\/\s*$/, "")}</span>
           <h1 data-edit-field="title">
-            <HeroText value={banner.title} />
+            {fields?.title ?? <HeroText value={banner.title} />}
           </h1>
-          <p data-edit-field="dek">{banner.dek}</p>
+          <p data-edit-field="dek">{fields?.dek ?? banner.dek}</p>
           {children}
         </div>
       </div>

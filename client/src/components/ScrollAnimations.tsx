@@ -41,9 +41,9 @@ const selectors = [
   ".masthead-person",
 ];
 
-const STAGGER_MS = 60;
+const STAGGER_MS = 95;
 const MAX_STAGGER = 4;
-const REVEAL_MS = 650;
+const REVEAL_MS = 950;
 
 export default function ScrollAnimations() {
   useEffect(() => {
