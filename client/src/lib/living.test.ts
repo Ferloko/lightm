@@ -7,10 +7,37 @@ import {
   isLivingPick,
   livingPickCategories,
   livingScoreOf,
+  livingReviews,
   normalizeLivingGuide,
 } from "./living";
 
 describe("LIGHT Living", () => {
+  it("ordena por primera publicación, con respaldo para fichas antiguas y sin incluir borradores", () => {
+    const [a, b, c] = defaultLivingGuide.items;
+    const guide = { ...defaultLivingGuide, items: [
+      { ...a, publishedAt: "2025-01-01", updatedAt: "2025-03-01" },
+      { ...b, updatedAt: "2025-02-01" }, c, blankLivingItem(null),
+    ] };
+    expect(livingReviews(guide, "guia", false).map(r => r.item.id)).toEqual([b.id, a.id, c.id]);
+    expect(guide.items[0].id).toBe(a.id);
+  });
+
+  it("compara notas globales y medias, conservando el orden editorial en empates", () => {
+    const [a, b, , , c] = defaultLivingGuide.items;
+    const guide = { ...defaultLivingGuide, items: [b, { ...c, score: livingScoreOf(a) }, a] };
+    expect(livingReviews(guide, "guia", true).map(r => r.item.id)).toEqual([c.id, a.id, b.id]);
+    expect(livingReviews(guide, "cat-resorts", true).map(r => r.item.id)).toEqual([a.id, b.id]);
+  });
+
+  it("filtra solo Picks explícitos y vigentes", () => {
+    const guide = { ...defaultLivingGuide };
+    expect(livingReviews(guide, "picks", false)).toHaveLength(0);
+    guide.categories = livingPickCategories(guide.categories, guide.items[1], true);
+    expect(livingReviews(guide, "picks", true).map(r => r.item.id)).toEqual([guide.items[1].id]);
+    guide.items = guide.items.slice(2);
+    expect(livingReviews(guide, "picks", true)).toHaveLength(0);
+  });
+
   it("no destaca automáticamente el primer lugar ni lo sustituye al retirar el Pick", () => {
     const category = blankLivingCategory();
     const first = blankLivingItem(category);

@@ -19,7 +19,7 @@ function Header() {
     </header>
     <nav className="front-nav" aria-label="Navegación principal">
       <Link href="/latest" aria-current={location === "/latest" ? "page" : undefined}>Lo último</Link>
-      {homeSections.map(label => <Link key={label} href={`/${label.toLowerCase()}`}>{label}</Link>)}
+      {homeSections.map(label => <Link key={label} aria-current={location.split("/")[1] === label.toLowerCase() ? "page" : undefined} href={`/${label.toLowerCase()}`}>{label}</Link>)}
       <Link href="/sobre-moda">La revista</Link>
       <Link href="/archivo">Archivo</Link>
     </nav>

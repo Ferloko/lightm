@@ -2,24 +2,15 @@ import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, MapPin, Plus, Trash2 } fro
 import { ImageUrlFrame, InlineText } from "@/components/InlineEditing";
 import { useEffect } from "react";
 import { Link, useRoute } from "wouter";
-import { SiteFooter } from "@/components/EditorialPageLayout";
-import LivingHeader from "@/components/LivingHeader";
-import { fmtScore, GuideImage, livingMeta, Price, Rating } from "@/components/LivingCards";
+import { FrontLayout } from "@/components/FrontLayout";
+import { useStoryMetadata } from "@/hooks/useStoryMetadata";
+import "@/styles/guide.css";
+import { fmtScore, GuideImage, livingMeta, LivingReview, Price, Rating } from "@/components/LivingCards";
 import { isLivingPick, livingAnchor, livingBlocks, livingCategoryOf, livingCriteria, livingHref, livingScoreOf, useLivingGuide, type LivingBlock, type LivingCategory, type LivingGuide, type LivingItem, type LivingPrice } from "@/lib/living";
 import { safeImageUrl } from "@/lib/utils";
 
 /* Hoja individual de un elemento de LIGHT Living: /living/<slug>. Se edita en Dashboard → Living. */
 
-
-/** Tarjeta pequeña para “Más en la guía”. */
-function MiniCard({ item }: { item: LivingItem }) {
-  return <Link className="lgd-mini" href={livingHref(item)}>
-    <span className="lgd-mini__media"><GuideImage src={item.image} alt="" /></span>
-    <span className="lg-meta">{livingMeta(item.category, item.place)}</span>
-    <strong>{item.name}</strong>
-    <span className="lgd-mini__foot"><Rating value={livingScoreOf(item)} size="sm" /><ArrowUpRight size={16} strokeWidth={1.4} /></span>
-  </Link>;
-}
 
 /** Lo que necesita la hoja para editarse en su sitio (Dashboard → Living). */
 export type LivingEdit = {
@@ -58,25 +49,39 @@ export function LivingItemView({ guide, item, category: cat, edit }: { guide: Li
   const field = (key: "name" | "category" | "place" | "verdict" | "location" | "idealFor" | "signature", placeholder: string, multiline = false) => up ? <InlineText multiline={multiline} value={item[key]} onChange={(value) => up({ [key]: value })} placeholder={placeholder} ariaLabel={placeholder} /> : item[key];
   const price = up ? <span className="lgd-edit-price" role="radiogroup" aria-label="Precio">{([1, 2, 3, 4] as LivingPrice[]).map((level) => <button type="button" role="radio" aria-checked={item.price === level} className={item.price === level ? "is-active" : ""} key={level} onClick={() => up({ price: level })}>{"$".repeat(level)}</button>)}</span> : <Price level={item.price} />;
   const detailKey = detailed ? "idealFor" : "signature";
-  const facts: [string, React.ReactNode, boolean][] = [["Tipo", field("category", "Resort & Spa, italiana…"), Boolean(item.category)], ["Zona", field("place", "Puerto Viejo"), Boolean(item.place)], [cat.detailLabel, field(detailKey, detailed ? "Escapadas en pareja" : "El plato o servicio estrella"), Boolean(item[detailKey])], ["Precio", price, true]];
-  const gallery = item.gallery.filter((src) => src.trim());
+  const facts: [string, React.ReactNode, boolean][] = [["Tipo", field("category", "Resort & Spa, italiana…"), Boolean(item.category)], ["Zona", field("place", "Puerto Viejo"), Boolean(item.place)], [cat.detailLabel, field(detailKey, detailed ? "Escapadas en pareja" : "El plato o servicio estrella"), Boolean(item[detailKey])], ["Precio", edit ? price : "$".repeat(item.price), true]];
+  const gallery = item.gallery.map(safeImageUrl).filter(Boolean);
   const score = (value: number, onChange: (value: number) => void, label: string) => <input className="lgd-edit-score" type="number" min={0} max={5} step={0.1} value={value} onChange={(event) => onChange(Math.round(Math.max(0, Math.min(5, Number(event.target.value) || 0)) * 10) / 10)} aria-label={label} />;
 
-  return <main>
-      <section className="lgd-hero">
+  const published = Date.parse(item.publishedAt || item.updatedAt);
+  const image = safeImageUrl(item.image);
+  return <div className={edit ? "review-editor" : "review-sheet"}>
+      {edit ? <section className="lgd-hero">
         <div className="lgd-hero__media">
-          {up ? <ImageUrlFrame className="lgd-edit-cover" src={item.image} onChange={(image) => up({ image })} emptyLabel="Haz clic para añadir la imagen principal (horizontal, 5:4)" /> : <GuideImage src={item.image} alt={item.name} />}
+          <ImageUrlFrame className="lgd-edit-cover" src={item.image} onChange={(image) => edit.update({ image })} emptyLabel="Haz clic para añadir la imagen principal (horizontal)" />
           {isPick && <span className="lg-badge">LIGHT Pick</span>}
         </div>
         <div className="lgd-hero__copy">
-          <Link className="lgd-back" href={`/living#${livingAnchor(cat)}`}><ArrowLeft size={14} /> The Guide · {cat.label}</Link>
-          <p className="lg-meta">{up ? <>{cat.singular} · {field("category", "Tipo")} · {field("place", "Zona")}</> : livingMeta(cat.singular, item.category, item.place)}</p>
-          <h1>{up ? <InlineText multiline value={item.name} onChange={(name) => up({ name })} placeholder="Nombre del lugar" ariaLabel="Nombre" /> : item.name}</h1>
+          <Link className="lgd-back" href={`/living#${livingAnchor(cat)}`}><ArrowLeft size={14} /> La guía · {cat.label}</Link>
+          <p className="lg-meta">{cat.singular} · {field("category", "Tipo")} · {field("place", "Zona")}</p>
+          <h1>{field("name", "Nombre del lugar", true)}</h1>
           <Rating value={livingScoreOf(item)} size="lg" />
-          {(item.verdict || up) && <blockquote>{up ? <InlineText multiline value={item.verdict} onChange={(verdict) => up({ verdict })} placeholder="El veredicto LIGHT: qué hace especial a este lugar, en una o dos frases." ariaLabel="Veredicto" /> : `“${item.verdict}”`}</blockquote>}
-          {(item.location || up) && <p className="lgd-location"><MapPin size={14} strokeWidth={1.5} /> {field("location", "Dirección o ubicación")}</p>}
+          <blockquote>{field("verdict", "El veredicto LIGHT en una o dos frases.", true)}</blockquote>
+          <p className="lgd-location"><MapPin size={14} strokeWidth={1.5} /> {field("location", "Dirección o ubicación")}</p>
         </div>
-      </section>
+      </section> : <header className="review-intro">
+        <Link href={`/living#${livingAnchor(cat)}`}><ArrowLeft size={14} /> Living / {cat.label}</Link>
+        <h1>{item.name}</h1>
+        {!!blocks.length && item.verdict && <p>{item.verdict}</p>}
+        <div>
+          {isPick && <b className="guide-pick">LIGHT Pick</b>}
+          <span>{livingMeta(item.category, item.place)}</span>
+          {Number.isFinite(published) && <time dateTime={new Date(published).toISOString()}>
+            {new Date(published).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}
+          </time>}
+        </div>
+        {image && <img src={image} alt={item.name} fetchPriority="high" />}
+      </header>}
 
       <section className="lgd-body">
         <article className="lgd-article">
@@ -86,7 +91,8 @@ export function LivingItemView({ guide, item, category: cat, edit }: { guide: Li
         <aside className="lgd-aside">
           <div className="lgd-score">
             <p className="eyebrow">La nota LIGHT</p>
-            <Rating value={livingScoreOf(item)} size="lg" />
+            {edit ? <Rating value={livingScoreOf(item)} size="lg" /> :
+              <span className="review-score"><strong>{fmtScore(livingScoreOf(item))}</strong> / 5</span>}
             {detailed && <dl className="lg-scores">{livingCriteria.map(([key, label]) => <div key={key}><dt>{label}</dt><dd><span><i style={{ width: `${(item.scores[key] / 5) * 100}%` }} /></span>{up ? score(item.scores[key], (value) => up({ scores: { ...item.scores, [key]: value } }), label) : <b>{fmtScore(item.scores[key])}</b>}</dd></div>)}</dl>}
             {!detailed && up && <label className="lgd-edit-overall">Nota (0 a 5) {score(item.score, (value) => up({ score: value }), "Nota LIGHT")}</label>}
             <small>{detailed ? "La nota es la media de los cuatro criterios." : "Valoración global sobre cinco."}</small>
@@ -100,11 +106,11 @@ export function LivingItemView({ guide, item, category: cat, edit }: { guide: Li
         {up && <button type="button" className="lgd-edit-add" onClick={() => up({ gallery: [...item.gallery, ""] })}><Plus size={18} /> Añadir a la galería</button>}
       </section>}
 
-      {more.length > 0 && <section className="lg-section lgd-more">
-        <header className="lg-section__head"><p className="eyebrow">{cat.label}</p><h2>Más en <em>la guía.</em></h2><Link className="lg-link" href={`/living#${livingAnchor(cat)}`}>Ver todos <ArrowUpRight size={14} /></Link></header>
-        <div className="lgd-more__grid">{more.map((entry) => <MiniCard item={entry} key={entry.id} />)}</div>
+      {!edit && more.length > 0 && <section className="front-block">
+        <div className="front-heading"><h2>Más en {cat.label}</h2><Link href={`/living#${livingAnchor(cat)}`}>Ver todo <ArrowUpRight size={14} /></Link></div>
+        <div className="guide-grid">{more.map(entry => <LivingReview key={entry.id} item={entry} category={cat} />)}</div>
       </section>}
-    </main>;
+    </div>;
 }
 
 export default function LivingItemPage() {
@@ -117,17 +123,16 @@ export default function LivingItemPage() {
   const item = found && category ? found : null;
 
   useEffect(() => { window.scrollTo(0, 0); }, [slug]);
-  useEffect(() => { if (item) document.title = `${item.name} · LIGHT Living`; }, [item?.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  useStoryMetadata(!loading && item ? {
+    title: item.name + " · Living", path: livingHref(item),
+    image: safeImageUrl(item.image) || "/og-image.jpg", description: item.verdict || item.name,
+  } : null);
 
-  if (!item) return <div className="site-shell living-page living-guide">
-    <LivingHeader />
-    <main className="lgd-missing">{loading ? <p className="lg-meta">Cargando…</p> : <><p className="eyebrow">LIGHT Living</p><h1>Este lugar ya no está en la guía.</h1><Link className="lg-link" href="/living">Volver a The Guide <ArrowUpRight size={14} /></Link></>}</main>
-    <SiteFooter />
-  </div>;
-
-  return <div className="site-shell living-page living-guide lgd">
-    <LivingHeader />
-    <LivingItemView guide={guide} item={item} category={category!} />
-    <SiteFooter />
-  </div>;
+  return <FrontLayout>
+    {loading ? <p className="front-block" role="status">Cargando reseña…</p> :
+      item && category ? <LivingItemView guide={guide} item={item} category={category} /> :
+        <div className="front-block"><h1>Este lugar ya no está en la guía.</h1>
+          <Link className="front-read" href="/living">Volver a Living <ArrowUpRight size={14} /></Link>
+        </div>}
+  </FrontLayout>;
 }
