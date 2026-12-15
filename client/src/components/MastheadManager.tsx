@@ -114,7 +114,7 @@ export default function MastheadManager({ readOnly = false }: { readOnly?: boole
         <p className="place-editor__hint">{readOnly ? "Solo lectura." : "Haz clic en el nombre, la frase, los datos, la biografía o las imágenes para cambiarlos ahí mismo."}</p>
         <div className="place-editor__paper" onClickCapture={keepLinksInPlace}><div className="site-shell editorial-page"><MastheadPersonView member={current.member} person={current.person} edit={readOnly ? undefined : (patch) => updatePerson(current.member.id, current.person.id, patch)} /></div></div>
       </div>}
-      {current && cleanPreview && <FullscreenPreview onClose={() => setCleanPreview(false)}><EditorialPageLayout activePath="/masthead"><MastheadPersonView member={current.member} person={{ ...current.person, name: current.person.name || "Nombre y apellido" }} /></EditorialPageLayout></FullscreenPreview>}
+      {current && cleanPreview && <FullscreenPreview onClose={() => setCleanPreview(false)}><EditorialPageLayout><MastheadPersonView member={current.member} person={{ ...current.person, name: current.person.name || "Nombre y apellido" }} /></EditorialPageLayout></FullscreenPreview>}
     </div>
   </section>;
 }

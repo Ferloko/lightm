@@ -9,7 +9,7 @@ export const originalStory = {
 };
 export const originalSlug = "vestirse-de-futuro";
 
-export type StorySummary = typeof originalStory;
+export type StorySummary = typeof originalStory & { type?: "article" | "website" };
 
 function imageUrl(value: string, origin: string) {
   if (value) {
@@ -32,7 +32,7 @@ export function pageMetadata(origin: string, story?: StorySummary) {
   const image = imageUrl(story?.image || "", origin);
   const tags: Record<string, string> = {
     description,
-    "og:type": story ? "article" : "website",
+    "og:type": story?.type ?? (story ? "article" : "website"),
     "og:title": title,
     "og:description": description,
     "og:url": canonical,

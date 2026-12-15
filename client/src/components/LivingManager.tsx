@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Eye, FolderPlus, Heading, ImagePlus, ImageOff, Pencil, Plus, Quote, Save, Search, Settings2, Star, Trash2, Type } from "lucide-react";
 import { FullscreenPreview, keepLinksInPlace } from "@/components/PagePreview";
-import LivingHeader from "@/components/LivingHeader";
+import { FrontLayout } from "@/components/FrontLayout";
 import { LivingItemView } from "@/pages/LivingItemPage";
 import { Rating } from "@/components/LivingCards";
 import { blankLivingCategory, blankLivingItem, isLivingPick, livingPickCategories, livingCategoryOf, livingFormats, livingBlocks, livingBody, livingHref, livingSlugify, uniqueLivingSlug, livingScoreOf, saveLivingGuide, useLivingGuide, type LivingBlock, type LivingCategory, type LivingGuide, type LivingItem, type LivingPrice } from "@/lib/living";
@@ -101,10 +101,12 @@ export default function LivingManager({ readOnly = false }: { readOnly?: boolean
     if (!editing?.name.trim()) { setNotice("Añade un nombre."); return; }
     const category = categoryOf(editing);
     const named = { ...editing, name: editing.name.trim(), kind: category?.format || editing.kind, body: livingBody(blocks), gallery: editing.gallery.map((url) => url.trim()).filter(Boolean) };
-    const next = { ...named, slug: uniqueLivingSlug(named, guide.items), updatedAt: new Date().toISOString() };
-    const exists = guide.items.some((item) => item.id === next.id);
+    const updatedAt = new Date().toISOString();
+    const previous = guide.items.find(item => item.id === named.id);
+    const publishedAt = category ? previous?.publishedAt || (previous?.categoryId && previous.updatedAt) || updatedAt : "";
+    const next = { ...named, slug: uniqueLivingSlug(named, guide.items), publishedAt, updatedAt };
     setSaving(true);
-    try { await persist({ ...guide, categories: livingPickCategories(guide.categories, next, featured), items: exists ? guide.items.map((item) => item.id === next.id ? next : item) : [...guide.items, next] }); setPickOverride(null); setEditing(next); setOriginal(JSON.stringify(next)); setNotice(savedNotice(category ? "Guardado." : "Guardado sin categoría (no se publica).")); }
+    try { await persist({ ...guide, categories: livingPickCategories(guide.categories, next, featured), items: previous ? guide.items.map((item) => item.id === next.id ? next : item) : [...guide.items, next] }); setPickOverride(null); setEditing(next); setOriginal(JSON.stringify(next)); setNotice(savedNotice(category ? "Guardado." : "Guardado sin categoría (no se publica).")); }
     catch (error) { setNotice(`No se pudo guardar: ${describeError(error)}`); }
     finally { setSaving(false); }
   };
@@ -154,10 +156,10 @@ export default function LivingManager({ readOnly = false }: { readOnly?: boolean
         </div>
         <p className="place-editor__hint">{featured && category?.featuredId && !isFeatured(editing) ? "Al guardar, esta reseña sustituirá al LIGHT Pick actual de la categoría." : readOnly ? "Solo lectura." : "Haz clic en cualquier texto o imagen de la hoja para cambiarlo. Los bloques de la reseña se suben, bajan o quitan con la barra que aparece al pasar el ratón."}</p>
         <div className="place-editor__paper" onClickCapture={keepLinksInPlace} ref={paperRef}>
-          <div className="site-shell living-page living-guide lgd"><LivingItemView guide={editGuide} item={editItem} category={editCategory} edit={readOnly ? undefined : { update, blocks, setBlocks }} /></div>
+          <div className="site-shell front press studio-sheet"><LivingItemView guide={editGuide} item={editItem} category={editCategory} edit={readOnly ? undefined : { update, blocks, setBlocks }} /></div>
         </div>
       </div>
-      {cleanPreview && category && <FullscreenPreview onClose={() => setCleanPreview(false)}><div className="site-shell living-page living-guide lgd"><LivingHeader /><LivingItemView guide={editGuide} item={editItem} category={category} /></div></FullscreenPreview>}
+      {cleanPreview && category && <FullscreenPreview onClose={() => setCleanPreview(false)}><FrontLayout><LivingItemView guide={editGuide} item={editItem} category={category} /></FrontLayout></FullscreenPreview>}
       {!readOnly && <footer className="runway-studio__savebar"><span className={dirty ? "is-dirty" : ""}>{notice || (dirty ? "Cambios sin guardar" : "Todo guardado")}</span><div><button className="admin-secondary" type="button" onClick={close}>Cerrar</button><button className="admin-primary" type="button" onClick={() => void save()} disabled={saving || !dirty}><Save size={15} /> {saving ? "Guardando…" : "Guardar"}</button></div></footer>}
     </section>;
   }

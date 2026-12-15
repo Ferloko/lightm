@@ -23,6 +23,16 @@ class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      if (!/^\/admin\/?$/i.test(window.location.pathname)) {
+        return (
+          <main className="front press-error" role="alert">
+            <a className="front-logo" href="/">LIGHT</a>
+            <h1>No pudimos cargar esta página.</h1>
+            <button type="button" onClick={() => window.location.reload()}>Volver a intentar</button>
+            <a href="/">Ir a la portada</a>
+          </main>
+        );
+      }
       return (
         <div className="flex items-center justify-center min-h-screen p-8 bg-background">
           <div className="flex flex-col items-center w-full max-w-2xl p-8">
