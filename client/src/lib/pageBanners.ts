@@ -79,9 +79,13 @@ export function bannerFor(key: BannerKey, overrides: PageBannerOverrides): PageB
   return { image, position: `center ${focus}%`, custom: Boolean(override && (safeBannerUrl(override.image) || override.focus !== page.focus)), ready: true, textOverride, ...page.texts, ...textOverride };
 }
 
+export function useBannerOverrides() {
+  return useContentSetting<PageBannerOverrides>(pageBannersKey, {}, normalize);
+}
+
 /** Banner vigente de una hoja (original o el elegido en el Dashboard), en directo. */
 export function usePageBanner(key: BannerKey): PageBanner {
-  const [overrides, loading] = useContentSetting<PageBannerOverrides>(pageBannersKey, {}, normalize);
+  const [overrides, loading] = useBannerOverrides();
   // Primera visita (sin caché): no enseñar la imagen original mientras llega la elegida en el Dashboard.
   const draft = useContext(BannerDraftContext);
   if (draft) return bannerFor(key, draft);

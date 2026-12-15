@@ -1,41 +1,18 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Menu, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { originalStory } from "@shared/storyMetadata";
-import SiteMenuOverlay from "@/components/SiteMenuOverlay";
-import EditorialAccessLink from "@/components/EditorialAccessLink";
-import { SiteFooter } from "@/components/EditorialPageLayout";
-import { fetchPublishedArticleSummaries, type EditorialArticle } from "@/lib/editorial";
+import type { EditorialArticle } from "@/lib/editorial";
 import { useArchivePlacements } from "@/lib/archivePlacements";
-import { subscribeToTable } from "@/lib/supabase";
 import { safeHref, safeImageUrl } from "@/lib/utils";
-import { subscribeToNewsletter } from "@/lib/newsletter";
 import { useHomepageVoices } from "@/lib/homepageVoices";
 import { useHomepageFeature } from "@/lib/homepageContent";
 import { useMagazineEditions } from "@/lib/magazineCatalog";
-import { homeLayout, homeSections } from "@/lib/homeLayout";
-import "@/styles/home.css";
-
+import { homeLayout } from "@/lib/homeLayout";
+import { FrontLayout, Newsletter } from "@/components/FrontLayout";
+import { usePublishedStories } from "@/hooks/usePublishedStories";
 
 const storyHref = (article: EditorialArticle) => `/historias/${article.slug || article.id}`;
-
-function Header() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  return <>
-    <header className="front-mast">
-      <button type="button" aria-label="Abrir menú" onClick={() => setMenuOpen(true)}><Menu size={24} strokeWidth={1.6} /></button>
-      <Link href="/" aria-label="LIGHT inicio" className="front-logo">LIGHT</Link>
-      <div><EditorialAccessLink /><button type="button" aria-label="Buscar" onClick={() => window.dispatchEvent(new Event("light:open-search"))}><Search size={22} strokeWidth={1.7} /></button></div>
-    </header>
-    <nav className="front-nav" aria-label="Navegación principal">
-      <a href="#seleccion">Lo último</a>
-      {homeSections.map(label => <Link key={label} href={`/${label.toLowerCase()}`}>{label}</Link>)}
-      <Link href="/sobre-moda">La revista</Link>
-      <Link href="/archivo">Archivo</Link>
-    </nav>
-    {menuOpen && <SiteMenuOverlay onClose={() => setMenuOpen(false)} />}
-  </>;
-}
 
 function Cover({ article }: { article: EditorialArticle }) {
   const image = safeImageUrl(article.image) || "/images/GTA51.webp";
@@ -51,41 +28,6 @@ function Cover({ article }: { article: EditorialArticle }) {
       </div>
     </div>
   </Link>;
-}
-
-function Newsletter({ bottom = false, subscribed, onSuccess }: {
-  bottom?: boolean; subscribed: boolean; onSuccess: () => void;
-}) {
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState(false);
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (sending) return;
-    const email = String(new FormData(event.currentTarget).get("email") || "");
-    setError(false);
-    setSending(true);
-    try {
-      const result = await subscribeToNewsletter(email);
-      if (result.ok) onSuccess();
-      else setError(true);
-    } catch {
-      setError(true);
-    } finally {
-      setSending(false);
-    }
-  };
-  return <section className="front-letter" id={bottom ? "suscripcion" : "newsletter"}>
-    {subscribed ? <h2 role="status">Gracias por suscribirte a LIGHT.</h2> : <>
-      <h2>Lo mejor de LIGHT en tu correo</h2>
-      <form onSubmit={submit}>
-        <input name="email" aria-label="Tu correo electrónico" placeholder="Tu correo electrónico" type="email" autoComplete="email" required />
-        <button type="submit" disabled={sending}>{sending ? "Enviando…" : "Suscribirme"}</button>
-      </form>
-      {error && <p role="alert">No pudimos guardar tu suscripción. Inténtalo de nuevo.</p>}
-      <p>Recibe nuestra selección semanal de moda, belleza y cultura.</p>
-      <Link href="/privacidad">Política de privacidad</Link>
-    </>}
-  </section>;
 }
 
 function StoryCard({ article }: { article: EditorialArticle }) {
@@ -123,7 +65,7 @@ function Latest({ lead, stories }: { lead?: EditorialArticle; stories: Editorial
     </div>
   </>;
   return <section className="front-block" id="seleccion">
-    <div className="front-heading"><h2>Lo último</h2><Link href="/archivo">Ver archivo <ArrowUpRight size={16} /></Link></div>
+    <div className="front-heading"><h2><Link href="/latest">Lo último</Link></h2><Link href="/latest">Ver todo <ArrowUpRight size={16} /></Link></div>
     <div className="front-latest" data-count={stories.length}>
       {href.startsWith("/") ?
         <Link className="front-lead" data-article-source="home_feature" href={href}>{content}</Link> :
@@ -193,42 +135,13 @@ function Voices() {
 }
 
 export default function Home() {
-  const [articles, setArticles] = useState<EditorialArticle[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { articles, loading } = usePublishedStories();
   const [subscribed, setSubscribed] = useState(false);
-  const [showBackToTop, setShowBackToTop] = useState(false);
   const [placements, placing] = useArchivePlacements();
-
-  useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      try {
-        const result = await fetchPublishedArticleSummaries();
-        if (active) setArticles(result);
-      } catch (error) {
-        console.warn("[LIGHT] No se pudo actualizar la portada", error);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    void refresh();
-    const unsubscribe = subscribeToTable("articles", refresh);
-    window.addEventListener("light:editorial-updated", refresh);
-    return () => { active = false; unsubscribe(); window.removeEventListener("light:editorial-updated", refresh); };
-  }, []);
-
-  useEffect(() => {
-    const onScroll = () => setShowBackToTop(window.scrollY > 300);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   const { hero, lead, stories, categories } = homeLayout(articles, placements);
   const newsletter = { subscribed, onSuccess: () => setSubscribed(true) };
   const busy = loading || placing;
-  return <div className="site-shell home-page front">
-    <Header />
-    <main id="top" className="front-main">
+  return <FrontLayout>
       {busy ? <div className="front-cover sk" aria-label="Cargando portada" aria-busy="true" /> :
         hero && <Cover article={hero} />}
       <Newsletter {...newsletter} />
@@ -243,11 +156,5 @@ export default function Home() {
       </div>)}
       {!categories.length && !busy && <Voices />}
       <Newsletter bottom {...newsletter} />
-    </main>
-    <SiteFooter />
-    <button className={`home-back-to-top ${showBackToTop ? "is-visible" : ""}`} type="button"
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Volver arriba" tabIndex={showBackToTop ? 0 : -1}>
-      <ArrowUp size={16} />
-    </button>
-  </div>;
+  </FrontLayout>;
 }

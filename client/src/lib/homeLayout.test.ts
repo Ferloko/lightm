@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeLayout } from "./homeLayout";
+import { homeLayout, newestFirst } from "./homeLayout";
 import type { EditorialArticle } from "./editorial";
 import type { ArchivePlacement } from "./archivePlacements";
 
@@ -33,5 +33,22 @@ describe("Portada LIGHT", () => {
   it("admite una portada vacía o con una sola historia", () => {
     expect(homeLayout([], {})).toMatchObject({ stories: [], categories: [] });
     expect(homeLayout([article("01")], {}).stories).toEqual([]);
+  });
+});
+
+describe("Lo último", () => {
+  it("ordena por fecha de publicación, independientemente de destacados y ediciones posteriores", () => {
+    const original = { ...article("01"), isFeatured: true, updatedAt: "2026-12-23" };
+    const recent = article("28");
+    const legacy = { ...article("07"), publishedAt: undefined, date: "2026-11-07" };
+    const articles = [original, recent, legacy];
+    expect(newestFirst(articles)).toEqual([recent, legacy, original]);
+    expect(articles[0]).toBe(original);
+  });
+
+  it("compara instantes con distintas zonas horarias", () => {
+    const a = { ...article("01"), publishedAt: "2026-11-01T23:30:00-03:00" };
+    const b = { ...article("02"), publishedAt: "2026-11-02T00:45:00Z" };
+    expect(newestFirst([b, a])).toEqual([a, b]);
   });
 });

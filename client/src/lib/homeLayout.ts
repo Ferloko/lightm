@@ -3,13 +3,20 @@ import type { EditorialArticle } from "./editorial";
 
 export const homeSections = ["Moda", "Belleza", "Eventos", "Living", "Runway"];
 
+export function publicationDate(article: EditorialArticle) {
+  return article.publishedAt || article.date || article.updatedAt;
+}
+
+export function newestFirst(articles: EditorialArticle[]) {
+  const time = (article: EditorialArticle) => Date.parse(publicationDate(article)) || 0;
+  return [...articles].sort((a, b) => time(b) - time(a));
+}
+
 export function homeLayout(articles: EditorialArticle[], placements: ArchivePlacements) {
   const ordered = [...articles].sort((a, b) =>
     (placements[a.id]?.order ?? 99) - (placements[b.id]?.order ?? 99)
   );
-  const recent = [...articles].sort((a, b) =>
-    (b.publishedAt || b.updatedAt || "").localeCompare(a.publishedAt || a.updatedAt || "")
-  );
+  const recent = newestFirst(articles);
   const featured = articles.filter(a => a.isFeatured).sort((a, b) => a.featuredOrder - b.featuredOrder);
   const hero = ordered.find(a => placements[a.id]?.homeHero) ?? featured[0] ?? recent[0];
   const lead = ordered.find(a => placements[a.id]?.homeFeature && a.id !== hero?.id);

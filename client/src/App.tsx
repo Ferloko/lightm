@@ -12,6 +12,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 const SiteSearch = lazy(() => import("./components/SiteSearch"));
 import Home from "./pages/Home";
+const LatestPage = lazy(() => import("./pages/LatestPage"));
 const ArticlePage = lazy(() => import("./pages/ArticlePage"));
 const InfoPage = lazy(() => import("./pages/InfoPage"));
 const SectionPage = lazy(() => import("./pages/SectionPage"));
@@ -92,6 +93,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/latest" component={LatestPage} />
       <Route path="/moda" component={() => <ComingSoonGate path="/moda"><SectionPage section="moda" /></ComingSoonGate>} />
       <Route path="/belleza" component={() => <ComingSoonGate path="/belleza"><SectionPage section="belleza" /></ComingSoonGate>} />
       <Route path="/eventos" component={() => <ComingSoonGate path="/eventos"><SectionPage section="eventos" /></ComingSoonGate>} />
