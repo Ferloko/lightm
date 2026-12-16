@@ -24,3 +24,10 @@ it("fills the width of phones and portrait tablets with one page", () => {
     expect(readerPageSize(width, height, ratio, 1).width).toBeGreaterThanOrEqual(width - 16);
   }
 });
+
+it("chooses the same side controls before and after the first page loads", () => {
+  // The incoming page may still have no intrinsic size when #leer starts scrolling.
+  expect(readerLayout(1910, 1022, ratio).sideControls).toBe(true);
+  expect(readerLayout(2683, 1426, ratio).sideControls).toBe(true);
+  expect(readerLayout(1430, 842, ratio).sideControls).toBe(false);
+});
