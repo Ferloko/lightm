@@ -11,6 +11,8 @@ declare module "page-flip" {
     getCurrentPageIndex(): number;
     getPageCount(): number;
     getOrientation(): "portrait" | "landscape";
+    getSettings(): { minWidth: number };
+    getState(): string;
     update(): void;
     destroy(): void;
   }
