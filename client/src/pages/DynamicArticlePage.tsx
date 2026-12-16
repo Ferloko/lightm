@@ -1,4 +1,3 @@
-import Discussion from "@/components/Discussion";
 import { FrontLayout } from "@/components/FrontLayout";
 import { Missing, Subscribe } from "@/components/Publication";
 import { useEffect, useState } from "react";
@@ -57,7 +56,6 @@ export default function DynamicArticlePage() {
   return (
     <FrontLayout hasMain className="press-reading dynamic-article">
       <PublicArticleView article={article} />
-      <Discussion key={article.id} story={article.id} />
       <Subscribe />
     </FrontLayout>
   );
