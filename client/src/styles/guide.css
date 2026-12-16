@@ -1,0 +1,114 @@
+/* Living comparte la cabecera, las proporciones de portada y los temas de LIGHT. */
+.front .guide-title { width: var(--front-width); margin: var(--front-space) auto 0; font-size: clamp(42px,6vw,92px); }
+.guide-cover-meta { margin-top: 18px; font-size: 14px; font-weight: 600; }
+.guide-pick {
+  display: inline-block; background: #050505; color: #fff; padding: 6px 9px;
+  text-transform: uppercase; font: 700 11px/1 var(--sans); letter-spacing: -.025em;
+}
+.guide-cover .guide-pick { background: white; color: #101010; margin-left: 10px; }
+.guide, .guide-stories { scroll-margin-top: 65px; }
+.front .guide { margin-top: clamp(30px,3.2vw,54px); }
+.guide-bar { display: grid; grid-template-columns: auto 1fr auto; gap: 14px 36px; align-items: center; margin-bottom: 22px; }
+.guide-bar nav { grid-area: 1 / 2; min-width: 0; display: flex; overflow: auto; scrollbar-width: thin; gap: 24px; }
+.guide-bar nav a, .guide-order select {
+  color: var(--front-secondary); white-space: nowrap; font: 600 14px/1.25 var(--sans); letter-spacing: -.02em;
+  padding: 12px 0; cursor: pointer;
+}
+.guide-bar nav a:is([aria-current],:hover) { color: var(--front-text); text-decoration: underline; text-underline-offset: 6px; }
+.front .guide-bar nav a:focus-visible { outline-offset: -2px; }
+.guide-order { position: relative; justify-self: end; }
+.guide-order select { appearance: none; padding-right: 23px; background: var(--front-bg); color: inherit; border: none; }
+.guide-order svg { pointer-events: none; position: absolute; top: calc(50% - 8px); right: 0; }
+.guide-dek { margin: -6px 0 22px; color: var(--front-secondary); font-size: 17px; }
+.guide-grid, .guide-ranking { display: grid; list-style: none; padding: 0; margin: 0; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 34px 16px; }
+.guide-card { display: flex; flex-direction: column; height: 100%; gap: 12px; overflow-wrap: anywhere; }
+.guide-photo { position: relative; overflow: hidden; display: grid; place-items: center; aspect-ratio: 3/2; background: var(--front-card); }
+.guide-photo img, .guide-tiles img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.guide-photo span { font: 500 clamp(22px,3vw,48px) var(--serif); letter-spacing: -.08em; }
+.guide-photo .guide-pick { position: absolute; left: 10px; bottom: 10px; }
+.guide-copy > span, .guide-rating { color: var(--front-secondary); font-size: 13px; letter-spacing: -.015em; }
+.guide-copy > span { display: block; margin-bottom: 5px; }
+.front :is(.guide-card,.guide-stories) h3 { font-size: clamp(20px,1.55vw,26px); line-height: 1.1; }
+.guide-stories h3 { padding-top: 14px; }
+.front :is(.guide-card,.guide-stories a):is(:hover,:focus-visible) h3 { text-decoration: underline; text-underline-offset: .12em; }
+.guide-copy p {
+  color: var(--front-secondary); font-size: 15px; line-height: 1.33; letter-spacing: -.018em; margin: 7px 0 0;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+.guide-rating { margin-top: auto; display: flex; align-items: baseline; gap: 14px; font-variant-numeric: tabular-nums; }
+.guide-rating strong { color: var(--front-text); font-size: 18px; letter-spacing: -.04em; }
+.guide-ranking { grid-template-columns: minmax(0,1fr); gap: 18px; }
+.guide-ranking .guide-card { display: grid; grid-template-columns: 7% 25% 1fr auto; gap: 2%; align-items: center; }
+.guide-index { align-self: start; font-weight: 700; font-size: clamp(30px,4vw,60px); letter-spacing: -.07em; line-height: 1; }
+.guide-ranking .guide-rating { margin: 0; flex-direction: column; align-items: flex-end; gap: 6px; }
+.guide-ranking .guide-rating strong { font-size: clamp(24px,2.2vw,36px); }
+.guide-method { margin-top: 32px; border-top: 1px solid var(--front-line); padding-top: 15px; }
+.guide-method summary { font-weight: 600; cursor: pointer; font-size: 14px; }
+.guide-method p { max-width: 68ch; color: var(--front-secondary); margin: 10px 0 0; font-size: 15px; }
+.guide-tiles { display: flex; flex-wrap: wrap; }
+.guide-tiles a {
+  display: grid; place-items: center; isolation: isolate; position: relative; overflow: hidden; flex: 1 0 25%;
+  min-width: 0; height: min(24vw,420px); padding: 16px; background: #171717; color: white; text-align: center;
+}
+.guide-tiles img { z-index: -1; opacity: .58; }
+.guide-tiles span { text-transform: uppercase; font-weight: 700; font-size: clamp(17px,1.65vw,30px); line-height: 1.05; letter-spacing: -.045em; overflow-wrap: anywhere; text-shadow: 0 1px 10px #0009; }
+.front .guide-tiles a:focus-visible { outline-offset: -6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .guide-photo img, .guide-tiles img { transition: transform .6s var(--ease-editorial); }
+  .guide-card:hover img, .guide-tiles a:hover img, .guide-stories a:hover img { transform: scale(1.035); }
+}
+
+/* Hoja de reseña. Las herramientas en línea del editor conservan sus propios estilos. */
+.review-sheet { --lg-gold: var(--front-text); overflow-wrap: anywhere; }
+.review-intro { width: var(--front-width); margin: clamp(28px,4vw,70px) auto 0; text-align: center; }
+.review-intro a, .review-intro > div { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 15px; font-size: 14px; font-weight: 600; }
+.review-intro a { width: fit-content; margin: 0 auto; gap: 6px; }
+.review-intro a:hover { text-decoration: underline; }
+.front .review-intro h1 { margin: 16px auto; max-width: 21ch; font-size: clamp(42px,5vw,82px); line-height: .99; text-wrap: balance; }
+.review-intro p { margin: 18px auto; max-width: 55ch; text-wrap: balance; font-size: clamp(18px,1.5vw,23px); letter-spacing: -.025em; line-height: 1.26; }
+.review-intro > div { font-size: 13px; color: var(--front-secondary); }
+.review-intro img { width: 100%; aspect-ratio: 16/8; object-fit: cover; margin: 32px auto 0; display: block; }
+.review-sheet .lgd-body, .review-sheet .lgd-gallery { width: var(--front-width); margin: var(--front-space) auto; padding: 0; border: none; }
+.review-sheet .lgd-body { grid-template-columns: minmax(0,1fr) minmax(270px,31%); gap: 7%; }
+.review-sheet .lgd-article p:not(.eyebrow) { font: 400 clamp(17px,1.35vw,20px)/1.55 var(--sans); letter-spacing: -.014em; }
+.review-sheet .lgd-article .eyebrow + p::first-letter { float: none; margin: 0; font: inherit; }
+.review-sheet .lgd-article__quote { font: 600 clamp(22px,2vw,32px)/1.2 var(--sans); letter-spacing: -.035em; }
+.front .review-sheet .lgd-article__subtitle { margin: 1.2em 0 .6em; font-size: var(--front-title); }
+.review-sheet .lgd-aside { top: 68px; position: sticky; }
+.review-sheet .eyebrow { color: var(--front-text); font: 700 14px var(--sans); letter-spacing: -.01em; text-transform: uppercase; }
+.review-sheet .lgd-aside .lgd-score { background: var(--front-card); color: var(--front-text); padding: 22px; gap: 15px; }
+.review-score { font-size: 18px; line-height: 1; }
+.review-score strong { font-size: 54px; letter-spacing: -.06em; }
+.review-sheet .lg-scores { grid-template-columns: 1fr 1fr; }
+.review-sheet .lg-scores dd span { background: var(--front-line); }
+.review-sheet .lg-scores dd b { font: 600 13px var(--sans); }
+.review-sheet .lgd-aside :is(small,dt) { color: var(--front-secondary); font: 400 13px/1.35 var(--sans); letter-spacing: 0; text-transform: none; }
+.review-sheet .lgd-facts > div { grid-template-columns: 35% 1fr; }
+.review-sheet .lgd-facts dd { font-size: 14px; }
+@media (max-width: 850px) {
+  .guide-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .guide-bar { grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 16px; }
+  .guide-bar nav { grid-area: 2 / 1 / 3 / -1; gap: 20px; }
+  .review-sheet .lgd-body { grid-template-columns: minmax(0,1fr); gap: 22px; }
+  .review-sheet .lgd-aside { position: static; }
+  .review-sheet .lgd-article { max-width: none; }
+}
+@media (max-width: 700px) {
+  .guide-grid { gap: 24px 10px; }
+  .guide-card { gap: 9px; }
+  .guide-photo { aspect-ratio: 5/4; }
+  .guide-photo .guide-pick { font-size: 9px; padding: 4px 6px; bottom: 6px; left: 6px; }
+  .guide-copy > span, .guide-rating { font-size: 11px; }
+  .front :is(.guide-card,.guide-stories) h3 { font-size: 18px; }
+  .guide-copy p { font-size: 13px; }
+  .guide-rating { gap: 10px; }
+  .guide-rating strong { font-size: 16px; }
+  .guide-ranking .guide-card { grid-template-columns: 35% 1fr; gap: 8px 12px; align-items: start; position: relative; }
+  .guide-ranking .guide-photo { grid-row: 1 / 3; align-self: stretch; aspect-ratio: auto; }
+  .guide-ranking .guide-rating { grid-column: 2; flex-direction: row; align-items: baseline; gap: 10px; }
+  .guide-ranking .guide-rating strong { font-size: 17px; }
+  .guide-ranking .guide-index { position: absolute; top: 7px; left: 7px; z-index: 1; color: white; font-size: 27px; text-shadow: 0 1px 7px #000; }
+  .guide-tiles a { flex-basis: 50%; height: 46vw; }
+  .review-intro img { aspect-ratio: 5/4; margin-top: 24px; }
+  .review-sheet .lgd-body { margin-top: 26px; }
+}

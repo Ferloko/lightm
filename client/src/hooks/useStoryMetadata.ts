@@ -21,5 +21,5 @@ export function useStoryMetadata(story: StorySummary | null) {
     if (!story) return;
     applyMetadata(story);
     return () => applyMetadata();
-  }, [story?.path, story?.title, story?.description, story?.image]);
+  }, [story?.path, story?.title, story?.description, story?.image, story?.type]);
 }

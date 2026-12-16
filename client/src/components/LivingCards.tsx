@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { safeImageUrl } from "@/lib/utils";
 import { Link } from "wouter";
-import { livingCriteria, livingHref, livingScoreOf, isLivingPick, type LivingCategory, type LivingItem } from "@/lib/living";
+import { livingHref, livingScoreOf, isLivingPick, type GuideReview, type LivingItem } from "@/lib/living";
 
 /* Piezas de la guía Living. Las usa la página pública y la vista previa del Dashboard. */
 
@@ -24,42 +24,24 @@ function ItemLink({ item, linked, className, children, label }: { item: LivingIt
 /** detailLabel: el “dato estrella” que define cada categoría (Ideal para, Qué pedir, Servicio estrella…). */
 type CardProps = { item: LivingItem; linked?: boolean; detailLabel?: string };
 
-type ReviewProps = { item: LivingItem; category: LivingCategory };
-
-function ReviewScores({ item }: { item: LivingItem }) {
-  if (item.kind !== "resort") return null;
-  return <dl className="lg-scores lg-scores--compact">
-    {livingCriteria.map(([key, label]) => <div key={key}>
-      <dt>{label}</dt>
-      <dd><span><i style={{ width: `${item.scores[key] * 20}%` }} /></span><b>{fmtScore(item.scores[key])}</b></dd>
-    </div>)}
-  </dl>;
-}
-
-/** La misma reseña se usa en la guía completa y al filtrar una categoría. */
-export function LivingReview({ item, category }: ReviewProps) {
-  const detail = item.kind === "resort" ? item.idealFor : item.signature;
-  const href = livingHref(item);
-  return <article className="lg-review" id={item.id}>
-    <Link href={href} className="lg-review__media" aria-label={`Leer la reseña de ${item.name}`}>
-      <GuideImage src={item.image} alt="" />
-      {isLivingPick(category, item) && <span className="lg-badge">LIGHT Pick</span>}
-    </Link>
-    <div className="lg-review__body">
-      <p className="lg-meta">{livingMeta(category.singular, item.category, item.place)}</p>
-      <div className="lg-review__heading">
-        <h3><Link href={href}>{item.name}</Link></h3>
-        <Rating value={livingScoreOf(item)} size="sm" />
-      </div>
-      {item.verdict && <p className="lg-review__verdict">{item.verdict}</p>}
-      <ReviewScores item={item} />
-      <div className="lg-review__foot">
-        {detail && <span><small>{category.detailLabel}</small>{detail}</span>}
-        <Price level={item.price} />
-      </div>
-      <Link href={href} className="lg-more">Leer la reseña <ArrowUpRight size={14} /></Link>
+export function LivingReview({ item, category, rank }: GuideReview & { rank?: number }) {
+  const image = safeImageUrl(item.image);
+  return <Link className="guide-card" href={livingHref(item)}>
+    {rank && <span className="guide-index">{String(rank).padStart(2, "0")}</span>}
+    <div className="guide-photo">
+      {image ? <GuideImage src={image} /> : <span>LIGHT</span>}
+      {isLivingPick(category, item) && <b className="guide-pick">LIGHT Pick</b>}
     </div>
-  </article>;
+    <div className="guide-copy">
+      <span>{livingMeta(category.singular, item.place)}</span>
+      <h3>{item.name}</h3>
+      {item.verdict && <p>{item.verdict}</p>}
+    </div>
+    <div className="guide-rating">
+      <span><strong>{fmtScore(livingScoreOf(item))}</strong> / 5</span>
+      <span aria-label={`Precio ${item.price} de 4`}>{"$".repeat(item.price)}</span>
+    </div>
+  </Link>;
 }
 
 export function LivingNight({ item, linked = true }: CardProps) {

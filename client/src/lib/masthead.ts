@@ -7,6 +7,7 @@ export type MastheadPerson = {
   name: string;
   image: string;
   slug: string;
+  byline?: string;
   tagline: string;
   bio: string;
   location: string;
@@ -53,6 +54,7 @@ function normalizePerson(person: unknown, index: number, memberId: string): Mast
     name: text(record.name),
     image: text(record.image),
     slug: text(record.slug),
+    byline: text(record.byline).trim(),
     tagline: text(record.tagline),
     bio: text(record.bio),
     location: text(record.location),
@@ -109,4 +111,18 @@ export function findMastheadPerson(team: MastheadMember[], slug: string): { memb
     if (index >= 0) return { member, person: member.people[index], index };
   }
   return null;
+}
+
+export function bylineKey(value?: string) {
+  return (value || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export function bylinePath(team: MastheadMember[], author: string) {
+  const key = bylineKey(author);
+  if (!key) return null;
+  const matches = team.flatMap(member => member.people).filter(person => bylineKey(person.byline) === key);
+  const person = matches[0];
+  return matches.length === 1 && person.name.trim() && person.slug
+    ? `/masthead/${encodeURIComponent(person.slug)}`
+    : null;
 }

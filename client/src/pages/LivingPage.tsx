@@ -1,92 +1,101 @@
-import { usePageBanner } from "@/lib/pageBanners";
-import HeroText from "@/components/HeroText";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import SponsorSlot from "@/components/SponsorSlot";
+import { useEffect } from "react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useHashLocation } from "wouter/use-hash-location";
 import { Link } from "wouter";
-import { SiteFooter } from "@/components/EditorialPageLayout";
+import { FrontLayout } from "@/components/FrontLayout";
 import LivingHeader from "@/components/LivingHeader";
 import { GuideImage, LivingReview } from "@/components/LivingCards";
-import { arrangeLivingGuide, livingAnchor, useLivingGuide } from "@/lib/living";
-import { fetchPublishedArticleSummaries, type EditorialArticle } from "@/lib/editorial";
-
-/* LIGHT Living — The Guide: los mejores lugares de la ciudad, por categorías que el equipo crea
-   en Dashboard → Living (site_settings: public:living-guide). Los artículos de la categoría Living
-   salen aparte, en “Historias de Living”: no se mezclan con la guía. */
+import { usePublishedStories } from "@/hooks/usePublishedStories";
+import { useStoryMetadata } from "@/hooks/useStoryMetadata";
+import { newestFirst } from "@/lib/homeLayout";
+import { arrangeLivingGuide, livingAnchor, livingReviews, useLivingGuide } from "@/lib/living";
+import { safeImageUrl } from "@/lib/utils";
+import "@/styles/guide.css";
 
 export default function LivingPage() {
-  const banner = usePageBanner("living");
   const [hash] = useHashLocation();
-  const [guide] = useLivingGuide();
+  const [guide, loading] = useLivingGuide();
+  const { articles } = usePublishedStories();
+  const stories = newestFirst(articles.filter(article => article.category === "Living"));
   const sections = arrangeLivingGuide(guide);
-  const [stories, setStories] = useState<EditorialArticle[]>([]);
-  useEffect(() => { let active = true; void fetchPublishedArticleSummaries().then((items) => { if (active) setStories(items.filter((article) => article.category === "Living")); }); return () => { active = false; }; }, []);
-  // Los enlaces de las fichas conservan el filtro al volver a la guía.
-  const selected = sections.find(section => livingAnchor(section.category) === hash.slice(1));
-  const onlyStories = hash === "/historias" && stories.length > 0;
-  const filter = onlyStories ? "historias" : selected ? livingAnchor(selected.category) : "guia";
-  const visible = onlyStories ? [] : selected ? [selected] : sections;
-  const reviews = visible.flatMap(({ category, cover, items }) =>
-    (cover ? [cover, ...items] : items).map(item => ({ category, item }))
-  );
-  const hasDetailed = visible.some(section => section.category.format === "resort");
+  const picks = livingReviews(guide, "picks", false);
+  const [requested, order] = hash.slice(1).split("/");
+  const ranked = order === "ranking";
+  const selected = sections.find(section => livingAnchor(section.category) === requested);
+  const filter = (selected || requested === "picks") ? requested : "guia";
+  const reviews = livingReviews(guide, filter, ranked);
   const filters = [
     ["guia", "Todo"],
     ...sections.map(({ category }) => [livingAnchor(category), category.label]),
-    ...(stories.length ? [["historias", "Historias"]] : []),
+    ...(picks.length || filter === "picks" ? [["picks", "LIGHT Picks"]] : []),
   ];
+  const anchor = (id: string) => ranked ? id + "/ranking" : id;
+  const allStories = requested === "historias";
+  const target = allStories ? "historias" : anchor(filter);
   useEffect(() => {
-    if (hash === "/" + filter) document.getElementById(filter)?.scrollIntoView({ block: "start" });
-  }, [hash, filter]);
-  const names = sections.map((section) => section.category.label.toLowerCase());
-  const dek = names.length ? `${names.length > 1 ? `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}` : names[0]} seleccionados y puntuados por el equipo de LIGHT.` : "Lugares seleccionados y puntuados por el equipo de LIGHT.";
+    if (!loading && hash === "/" + target) document.getElementById(target)?.scrollIntoView({ block: "start" });
+  }, [hash, target, loading, allStories && stories.length]);
+  useStoryMetadata({
+    title: "Living", path: "/living", type: "website",
+    image: safeImageUrl(picks[0]?.item.image) || "/og-image.jpg",
+    description: "Descubre los lugares que visita LIGHT. Lee las reseñas y consulta la selección de la redacción.",
+  });
 
-  return <div className="site-shell living-page living-guide">
-    <LivingHeader />
-    <main>
-      <section className="lg-hero">
-        <div className="lg-hero__media" data-edit-field="image"><GuideImage src={banner.image} position={banner.position} alt="LIGHT Living, la guía de la ciudad" /></div>
-        <div className="lg-hero__copy">
-          <p className="lg-hero__kicker" data-edit-field="kicker">{banner.kicker}</p>
-          <h1 data-edit-field="title"><HeroText value={banner.title} /></h1>
-          <p className="lg-hero__dek" data-edit-field="dek">{banner.dek || `${dek.charAt(0).toUpperCase() + dek.slice(1)} Pocos lugares, elegidos con calma.`}</p>
-          {sections.length > 0 && <a href="#guia" className="lg-hero__explore">Explorar la guía <ArrowDown size={15} /></a>}
+  return <FrontLayout>
+    {loading ? <p className="front-block" role="status">Cargando la guía…</p> : <>
+      <LivingHeader pick={picks[0]} />
+      <section className="front-block guide" id={anchor(filter)} aria-labelledby="guide-heading">
+        <div className="guide-bar">
+          <h2 id="guide-heading">La guía</h2>
+          <label className="guide-order">
+            <select aria-label="Ordenar reseñas" value={ranked ? "ranking" : "recientes"}
+              onChange={event => { window.location.hash = filter + (event.target.value === "ranking" ? "/ranking" : ""); }}>
+              <option value="recientes">Más recientes</option>
+              <option value="ranking">Mejor valorados</option>
+            </select>
+            <ChevronDown aria-hidden="true" size={16} />
+          </label>
+          <nav aria-label="Filtrar la guía">
+            {filters.map(([id, label]) => <a key={id} href={`#${anchor(id)}`} aria-current={filter === id ? "true" : undefined}>{label}</a>)}
+          </nav>
         </div>
+        {selected?.category.title && <p className="guide-dek">{selected.category.title}</p>}
+        <div aria-live="polite">
+          {reviews.length ? <ol className={ranked ? "guide-ranking" : "guide-grid"}>
+            {reviews.map(({ item, category }, index) => <li key={item.id}>
+              <LivingReview item={item} category={category} rank={ranked ? index + 1 : undefined} />
+            </li>)}
+          </ol> : <p>{filter === "picks" ? "Aún no hay LIGHT Picks." : "Estamos preparando las primeras reseñas."}</p>}
+        </div>
+        {!!reviews.length && <details className="guide-method">
+          <summary>Cómo puntuamos</summary>
+          <p>Las notas van de 0 a 5. En las reseñas detalladas promediamos servicio, diseño, experiencia y valor. Las demás reciben una nota global. La redacción elige los LIGHT Picks independientemente de la puntuación.</p>
+        </details>}
       </section>
 
-      {filters.length > 1 && <nav className="lg-filter" aria-label="Filtrar la guía">
-        <span>La guía</span>
-        {filters.map(([id, label]) => <button type="button" key={id} className={filter === id ? "is-active" : ""} aria-pressed={filter === id} onClick={() => {
-          if (hash === "/" + id) document.getElementById(id)?.scrollIntoView({ block: "start" });
-          else window.location.hash = id;
-        }}>{label}</button>)}
+      <SponsorSlot area="living" />
+      {!!stories.length && <section id="historias" className="front-block guide-stories">
+        <div className="front-heading">
+          <h2>Historias de Living</h2>
+          {stories.length > 3 && !allStories && <a href="#historias">Ver todas <ArrowUpRight size={16} /></a>}
+        </div>
+        <div className="guide-grid">{(allStories ? stories : stories.slice(0, 3)).map(article =>
+          <Link key={article.id} href={`/historias/${article.slug || article.id}`}>
+            <div className="guide-photo"><GuideImage src={safeImageUrl(article.image)} /></div>
+            <h3>{article.title}</h3>
+          </Link>)}
+        </div>
+      </section>}
+
+      {!!sections.length && <nav className="guide-tiles" aria-label="Explorar categorías">
+        {sections.map(({ category, cover, items }) => {
+          const image = safeImageUrl(cover?.image) || items.map(item => safeImageUrl(item.image)).find(Boolean);
+          return <a key={category.id} href={`#${anchor(livingAnchor(category))}`}>
+            {image && <GuideImage src={image} />}<span>{category.label}</span>
+          </a>;
+        })}
       </nav>}
-
-      {!onlyStories && <section className="lg-reviews" id={filter} aria-label={selected?.category.label || "Reseñas de Living"}>
-        {selected && <h2>{selected.category.title || selected.category.label}</h2>}
-        {reviews.length > 0 ?
-          <div className="lg-grid">
-            {reviews.map(({ item, category }) => <LivingReview key={item.id} item={item} category={category} />)}
-          </div> :
-          <h2>La guía se está <em>preparando.</em></h2>}
-      </section>}
-
-      {stories.length > 0 && !selected && <section className="lg-section lgd-more" id="historias">
-        <header className="lg-section__head"><p className="eyebrow">Historias de Living</p><h2>Para leer <em>con calma.</em></h2><Link className="lg-link" href="/archivo">Todo el archivo <ArrowUpRight size={14} /></Link></header>
-        <div className="lgd-more__grid">{stories.map((article) => <Link className="lgd-mini" href={`/historias/${article.slug || article.id}`} key={article.id}>
-          <span className="lgd-mini__media"><GuideImage src={article.image} alt="" /></span>
-          <span className="lg-meta">{[article.author && `Por ${article.author}`, article.readingTime].filter(Boolean).join(" · ")}</span>
-          <strong>{article.title}</strong>
-          <span className="lgd-mini__foot"><span className="lg-meta">{article.excerpt}</span><ArrowUpRight size={16} strokeWidth={1.4} /></span>
-        </Link>)}</div>
-      </section>}
-
-      {hasDetailed && <section className="lg-method">
-        <div><p className="eyebrow">Cómo puntuamos</p><h2>Cinco marcas, <em>cuatro preguntas.</em></h2></div>
-        <ol>{[["Servicio", "¿Te anticipan sin invadirte?"], ["Diseño", "¿El espacio tiene una idea, o solo decoración?"], ["Experiencia", "¿Recordarás algo concreto dentro de un año?"], ["Valor", "¿Lo que pagas corresponde a lo que vives?"]].map(([title, question], index) => <li key={title}><span>{String(index + 1).padStart(2, "0")}</span><strong>{title}</strong><p>{question}</p></li>)}</ol>
-        <p className="lg-method__note">En las reseñas con cuatro criterios, la nota es la media de las cuatro valoraciones. Las demás tienen una nota global sobre cinco.</p>
-      </section>}
-    </main>
-    <SiteFooter />
-  </div>;
+    </>}
+  </FrontLayout>;
 }
