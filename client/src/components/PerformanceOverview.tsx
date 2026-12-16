@@ -108,12 +108,12 @@ export default function PerformanceOverview({ articles, subscriberCount, subscri
 
   const kpis: Kpi[] = [
     { key: "visits", label: "Visitas hoy", value: analyticsError ? "—" : summary ? integer.format(summary.todayViews) : "…", note: analyticsError ? "No se pudieron cargar las visitas" : <><b>{summary ? integer.format(summary.views) : "…"}</b> en {periodLabel}</>, hint: "Ver la evolución diaria de visitas", tone: "accent", onClick: scrollToTraffic },
-    { key: "spend", label: "Ad spend", value: formatMoney(totals.spend), note: totals.budget ? <><b>{percent(totals.spend / totals.budget, 0)}</b> de {formatMoney(totals.budget)} presupuesto</> : emptyNote(`${totals.count} campañas en el periodo`), hint: `${"Inversión registrada en las campañas del periodo"} · ${PRORATE_NOTE}`, onClick: campaignsAction },
+    { key: "spend", label: "Inversión publicitaria", value: formatMoney(totals.spend), note: totals.budget ? <><b>{percent(totals.spend / totals.budget, 0)}</b> de {formatMoney(totals.budget)} presupuesto</> : emptyNote(`${totals.count} campañas en el periodo`), hint: `${"Inversión registrada en las campañas del periodo"} · ${PRORATE_NOTE}`, onClick: campaignsAction },
     { key: "ctr", label: "CTR", value: statsPending ? "…" : percent(articleCtr, 2), note: articleStats?.status === "ok" ? <><b>{integer.format(articleTotals.clicks)}</b> clics / {formatCompact(articleTotals.impressions)} impresiones</> : statsPending ? "Calculando…" : "Sin datos de artículos", hint: "Clics ÷ impresiones de los artículos en el periodo (se calculan solos en la web)", onClick: scrollToArticles },
     { key: "roas", label: "ROAS", value: totals.roas === null ? "—" : `${totals.roas.toLocaleString("es-ES", { maximumFractionDigits: 2 })}×`, note: <><b>{formatMoney(totals.revenue)}</b> / {formatMoney(totals.spend)} invertidos</>, hint: `${"Ingresos ÷ inversión"} · ${PRORATE_NOTE}`, onClick: campaignsAction },
-    { key: "revenue", label: "Revenue", value: formatMoney(totals.revenue), note: totals.spend ? <><b>{formatMoney(totals.revenue - totals.spend)}</b> margen sobre inversión</> : emptyNote("Ingresos atribuidos"), hint: `${"Ingresos atribuidos a campañas"} · ${PRORATE_NOTE}`, onClick: campaignsAction },
-    { key: "users", label: "Active users", value: analyticsError ? "—" : !summary ? "…" : summary.visitors === null || (summary.visitors === 0 && summary.untrackedViews > 0) ? "—" : integer.format(summary.visitors), note: analyticsError ? "No se pudieron cargar las visitas" : summary?.visitors === null ? "Requiere la migración de visitantes" : summary && summary.untrackedViews > 0 ? <><b>{integer.format(summary.untrackedViews)}</b> visitas anteriores sin identificar</> : <><b>Únicos</b> en {periodLabel}</>, hint: "Navegadores distintos que visitaron LIGHT", onClick: scrollToTraffic },
-    { key: "conversions", label: "Conversions", value: integer.format(conversions), note: <><b>{integer.format(totals.conversions)}</b> campañas{countsSubscribers ? ` · ${integer.format(newSubscribers)} suscripciones` : ""}</>, hint: `${"Conversiones de campañas + nuevas suscripciones"} · ${PRORATE_NOTE}`, onClick: campaignsAction || (canOpen("subscribers") ? () => onNavigate("subscribers") : undefined) },
+    { key: "revenue", label: "Ingresos", value: formatMoney(totals.revenue), note: totals.spend ? <><b>{formatMoney(totals.revenue - totals.spend)}</b> margen sobre inversión</> : emptyNote("Ingresos atribuidos"), hint: `${"Ingresos atribuidos a campañas"} · ${PRORATE_NOTE}`, onClick: campaignsAction },
+    { key: "users", label: "Visitantes únicos", value: analyticsError ? "—" : !summary ? "…" : summary.visitors === null || (summary.visitors === 0 && summary.untrackedViews > 0) ? "—" : integer.format(summary.visitors), note: analyticsError ? "No se pudieron cargar las visitas" : summary?.visitors === null ? "Requiere la migración de visitantes" : summary && summary.untrackedViews > 0 ? <><b>{integer.format(summary.untrackedViews)}</b> visitas anteriores sin identificar</> : <><b>Únicos</b> en {periodLabel}</>, hint: "Navegadores distintos que visitaron LIGHT", onClick: scrollToTraffic },
+    { key: "conversions", label: "Conversiones", value: integer.format(conversions), note: <><b>{integer.format(totals.conversions)}</b> campañas{countsSubscribers ? ` · ${integer.format(newSubscribers)} suscripciones` : ""}</>, hint: `${"Conversiones de campañas + nuevas suscripciones"} · ${PRORATE_NOTE}`, onClick: campaignsAction || (canOpen("subscribers") ? () => onNavigate("subscribers") : undefined) },
     { key: "subscribers", label: "Suscriptores", value: integer.format(subscriberCount), note: <><b>+{integer.format(newSubscribers)}</b> en {periodLabel}</>, hint: "Abrir la lista de suscriptores", tone: "newsletter", onClick: canOpen("subscribers") ? () => onNavigate("subscribers") : undefined },
   ];
 
@@ -138,7 +138,7 @@ export default function PerformanceOverview({ articles, subscriberCount, subscri
 
   return <section className="performance-dashboard">
     <div className="performance-heading">
-      <div><p className="eyebrow">LIGHT / Performance studio</p><h1>Lo que está pasando.</h1><p className="performance-heading__dek">Una lectura rápida del alcance, la conversión y el rendimiento de tu edición.</p></div>
+      <div><p className="eyebrow">Análisis de LIGHT</p><h1>Rendimiento</h1><p className="performance-heading__dek">Una lectura rápida del alcance, la conversión y el rendimiento de tu edición.</p></div>
       <div className="performance-heading__actions">
         <label className="performance-select"><span className="sr-only">Periodo</span><select value={range} onChange={(event) => { const value = Number(event.target.value) as Range; setRange(value); store(RANGE_KEY, value); }}>{ranges.map((value) => <option key={value} value={value}>Últimos {value} días</option>)}</select></label>
         <label className="performance-select"><span className="sr-only">Canal</span><select value={channel} onChange={(event) => { const value = event.target.value as ChannelFilter; setChannel(value); store(CHANNEL_KEY, value); }}><option value="all">Todos los canales</option>{CAMPAIGN_CHANNELS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
@@ -146,7 +146,7 @@ export default function PerformanceOverview({ articles, subscriberCount, subscri
     </div>
 
     <div className="performance-kpis">
-      {kpis.map((kpi) => <button type="button" key={kpi.key} className={`performance-kpi${kpi.tone ? ` performance-kpi--${kpi.tone}` : ""}`} onClick={kpi.onClick} disabled={!kpi.onClick} title={kpi.hint}><span>{kpi.label}</span><strong>{kpi.value}</strong><small>{kpi.note}</small>{kpi.onClick && <i>↗</i>}</button>)}
+      {kpis.map((kpi) => <button type="button" key={kpi.key} className={`performance-kpi${kpi.tone ? ` performance-kpi--${kpi.tone}` : ""}`} onClick={kpi.onClick} disabled={!kpi.onClick} title={kpi.hint}><span>{kpi.label}</span><strong>{kpi.value}</strong><small>{kpi.note}</small>{kpi.onClick && <i><ArrowUpRight size={15} /></i>}</button>)}
     </div>
     {hasMetrics && <p className="performance-footnote">Las métricas de campaña se reparten por días: el periodo solo suma la parte de cada campaña que cae dentro de él.</p>}
 
@@ -157,7 +157,7 @@ export default function PerformanceOverview({ articles, subscriberCount, subscri
       <article className={`performance-panel performance-panel--chart performance-panel--articles${articleStatsLoading ? " is-loading" : ""}`} ref={articlesRef}><div className="performance-panel__head"><div><p className="eyebrow">Artículos · {periodLabel}</p><h2>Rendimiento por artículo.</h2></div><span className="performance-panel__metric">{formatCompact(articleTotals.impressions)} <small>impresiones</small></span></div>
         {articleStats?.status === "not_configured" ? <PanelEmpty text="Las estadísticas de artículos necesitan la migración de analítica en Supabase." label="" />
           : articleStats?.status === "error" ? <PanelEmpty text={`No se pudieron cargar las estadísticas: ${articleStats.message}`} label="" />
-          : !published.length ? <PanelEmpty text="Aún no hay artículos publicados." action={onNew} label="Crear página" />
+          : !published.length ? <PanelEmpty text="Aún no hay artículos publicados." action={onNew} label="Crear artículo" />
           : statsPending ? <p className="article-perf__loading">Calculando…</p>
           : <div className="article-perf" role="table" aria-label="Rendimiento por artículo">
             <div className="article-perf__row article-perf__row--head" role="row"><span role="columnheader">Artículo</span><span role="columnheader">Clics</span><span role="columnheader">Impresiones</span><span role="columnheader">Visitas</span><span role="columnheader">CTR</span></div>
@@ -181,7 +181,7 @@ export default function PerformanceOverview({ articles, subscriberCount, subscri
       <article className="performance-panel performance-panel--activity"><div className="performance-panel__head"><div><p className="eyebrow">Actividad reciente</p><h2>Últimos movimientos.</h2></div></div><ActivityFeed items={activity} /></article>
     </div>
 
-    <div className="performance-footer-actions"><p>{visibleCampaigns.length} campañas y {upcomingEvents.length} eventos en la planificación visible.</p><div><button className="admin-secondary" onClick={() => onNavigate("pages")} type="button">Ver páginas <ArrowUpRight size={14} /></button><button className="admin-primary" onClick={onNew} type="button"><Plus size={14} /> Crear página</button></div></div>
+    <div className="performance-footer-actions"><p>{visibleCampaigns.length} campañas y {upcomingEvents.length} eventos en la planificación visible.</p><div><button className="admin-secondary" onClick={() => onNavigate("pages")} type="button">Ver páginas <ArrowUpRight size={14} /></button><button className="admin-primary" onClick={onNew} type="button"><Plus size={14} /> Crear artículo</button></div></div>
   </section>;
 }
 

@@ -90,7 +90,7 @@ export default function ArticleDraftEditor({ article, canPublish, notice, onChan
 
   return <><section ref={editorRef} className="article-draft-editor" aria-label="Editor de artículo" aria-busy={saving}>
     <header className="article-draft-toolbar">
-      <button className="article-draft-back" onClick={leave} disabled={saving}><ArrowLeft size={15} /> Páginas</button>
+      <button className="article-draft-back" onClick={leave} disabled={saving}><ArrowLeft size={15} /> Artículos</button>
       <div><span className={`status-pill status-pill--${article.status}`}>{article.status === "published" ? "Publicado" : "En edición"}</span><span className={`article-draft-save-state${dirty || !article.slug ? " is-dirty" : ""}`} role="status">{saving ? "Guardando…" : dirty ? "Cambios sin guardar" : article.slug ? "Todo guardado" : "Sin guardar todavía"}</span><span className="article-draft-slug">{article.slug ? `/historias/${article.slug}` : "Sin URL hasta guardar"}</span></div>
       <div className="article-draft-toolbar__actions"><button className="admin-secondary" onClick={() => setPreviewOpen(true)}>Vista previa limpia</button>
         <button className={article.status === "published" ? "admin-primary" : "admin-secondary"} disabled={saving} onClick={onSave} title="Guardar (Ctrl+S)">
@@ -98,9 +98,9 @@ export default function ArticleDraftEditor({ article, canPublish, notice, onChan
         </button>
         {article.status === "published" ?
           <button className="admin-secondary" disabled={saving || !canPublish} onClick={() => {
-            if (window.confirm("¿Retirar esta página de la web y guardar los cambios como borrador?")) onWithdraw();
+            if (window.confirm("¿Retirar este artículo de la web y guardar los cambios como borrador?")) onWithdraw();
           }}>Despublicar</button> :
-          <button className="admin-primary" disabled={saving || !canPublish} onClick={onPublish}>{canPublish ? "Publicar página" : "Solo Owner / Admin"}</button>}
+          <button className="admin-primary" disabled={saving || !canPublish} onClick={onPublish}>{canPublish ? "Publicar artículo" : "Solo Owner / Admin"}</button>}
       </div>
     </header>
     <div className="article-draft-layout" inert={saving}>
@@ -108,7 +108,7 @@ export default function ArticleDraftEditor({ article, canPublish, notice, onChan
         <p className="eyebrow">Edición</p><h2>Vista previa real.</h2><p className="article-draft-hint">La página que ves aquí es la misma estructura que se publicará en LIGHT.</p>
         <div className="article-draft-add"><button onClick={() => addBlock("heading")}><Type size={15} /> Subtítulo</button><button onClick={() => addBlock("paragraph")}><Type size={15} /> Párrafo</button><button onClick={() => addBlock("image")}><Image size={15} /> Imagen</button><button onClick={() => setGridDialogOpen(true)}><LayoutGrid size={15} /> Cuadrícula</button><button onClick={() => addBlock("quote")}><Quote size={15} /> Cita</button><button onClick={() => addBlock("divider")}><Minus size={15} /> Separador</button></div>
         <dl className="article-draft-stats"><div><dt>Palabras</dt><dd>{words.toLocaleString("es-ES")}</dd></div><div><dt>Lectura</dt><dd>~{minutes} min</dd></div><div><dt>Bloques</dt><dd>{article.blocks.length}</dd></div></dl>
-        <p className="article-draft-shortcut">{article.status === "published" ? "Ctrl + S actualiza la página publicada" : "Ctrl + S guarda la edición"}</p>
+        <p className="article-draft-shortcut">{article.status === "published" ? "Ctrl + S actualiza el artículo publicado" : "Ctrl + S guarda la edición"}</p>
         {notice && <p className="admin-notice" role="status">{notice}</p>}
       </aside>
       <article className="article-draft-paper">

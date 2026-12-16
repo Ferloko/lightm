@@ -10,6 +10,7 @@ import "./index.css";
 import "./styles/light-updates.css";
 import "./styles/motion.css";
 import "./styles/editorial.css";
+import "./styles/studio.css";
 
 const queryClient = new QueryClient();
 
