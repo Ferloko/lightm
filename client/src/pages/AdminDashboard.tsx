@@ -596,7 +596,8 @@ export default function AdminDashboard() {
       />
       <aside className="admin-sidebar">
         <div className="admin-sidebar__top">
-          <Link className="admin-brand" href="/">
+          <Link className="admin-brand" href="/" aria-label="LIGHT Studio">
+            <img className="studio-monogram" src="/icon-192.png" alt="" width={36} height={36} />
             <span>LIGHT</span>
             <small>Studio</small>
           </Link>
@@ -605,6 +606,7 @@ export default function AdminDashboard() {
             type="button"
             onClick={() => setSidebarCollapsed(value => !value)}
             aria-label={sidebarCollapsed ? "Expandir menú" : "Colapsar menú"}
+            aria-expanded={!sidebarCollapsed}
           >
             {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>

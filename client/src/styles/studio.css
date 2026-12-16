@@ -25,7 +25,20 @@ html.dark .admin-shell.studio {
   scrollbar-width: thin;
   scrollbar-color: #3a3c39 transparent;
 }
+.studio-monogram {
+  display: none;
+  filter: brightness(0) invert(1);
+}
 @media (min-width: 901px) {
+  .studio.admin-shell--collapsed .admin-sidebar__top {
+    padding-inline: 0;
+  }
+  .studio.admin-shell--collapsed .admin-brand span {
+    display: none;
+  }
+  .studio.admin-shell--collapsed .studio-monogram {
+    display: block;
+  }
   .studio:not(.admin-shell--collapsed) {
     grid-template-columns: 226px minmax(0, 1fr);
   }
