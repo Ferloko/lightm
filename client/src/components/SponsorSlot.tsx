@@ -46,7 +46,7 @@ function Rotation({ settings, area }: { settings: AdSettings; area: Area }) {
   const mobile = useMedia("(max-width: 640px)");
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const [failed, setFailed] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState<string[]>([]);
+  const [ratios, setRatios] = useState<Record<string, number>>({});
   const [selected, select] = useState("");
   const [hovered, hover] = useState(false);
   const [focused, focus] = useState(false);
@@ -65,7 +65,7 @@ function Rotation({ settings, area }: { settings: AdSettings; area: Area }) {
   );
   const current = slides[index];
   const id = current?.id;
-  const ready = loaded.includes(current?.src);
+  const ready = Boolean(ratios[current?.src]);
   const seen = visible && foreground && ready;
   const rotating = slides.length > 1 && !reduced;
   const shown = useRef("");
@@ -102,6 +102,10 @@ function Rotation({ settings, area }: { settings: AdSettings; area: Area }) {
   const running = seen && !hovered && !focused;
   const previous = slides[(index + slides.length - 1) % slides.length];
   const mobileFormat = mobile && slides.some(ad => ad.src === ad.mobile);
+  // A tall slot permits 4:1 artwork, but a 6:1 campaign needs no extra blank bands.
+  // Share the tallest loaded format so the page stays still between slides.
+  const limit = mobileFormat ? 3 : settings.tall ? 4 : 6;
+  const ratio = Math.max(limit, Math.min(6, ...slides.map(ad => ratios[ad.src] || 6)));
   const images = slides
     .filter(ad => ad === current || (rotating && (ad === previous || ad === next)))
     .map(ad => (
@@ -113,7 +117,10 @@ function Rotation({ settings, area }: { settings: AdSettings; area: Area }) {
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
-        onLoad={() => setLoaded(list => (list.includes(ad.src) ? list : [...list, ad.src]))}
+        onLoad={({ currentTarget }) => {
+          const value = currentTarget.naturalWidth / currentTarget.naturalHeight;
+          setRatios(prev => (prev[ad.src] === value ? prev : { ...prev, [ad.src]: value }));
+        }}
         onError={() => setFailed(list => [...list, ad.src])}
         style={{ opacity: ad.id === id ? 1 : 0, transitionDuration: reduced ? "0s" : settings.fade + "s" }}
       />
@@ -125,7 +132,7 @@ function Rotation({ settings, area }: { settings: AdSettings; area: Area }) {
       <div
         ref={box}
         className="sponsor-frame"
-        style={{ aspectRatio: mobileFormat ? 3 : settings.tall ? 4 : 6 }}
+        style={{ aspectRatio: ready ? ratio : limit }}
         onPointerEnter={e => hover(e.pointerType === "mouse")}
         onPointerLeave={() => hover(false)}
         onFocus={() => focus(true)}

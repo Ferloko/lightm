@@ -1,8 +1,16 @@
 .front .sponsor {
   width: min(100%, var(--front-width));
-  margin: var(--front-space) auto;
+  margin: clamp(24px, 2.4vw, 36px) auto;
   grid-column: 1 / -1;
   clear: both;
+}
+/* Let the slot set both gaps instead of inheriting larger section margins. */
+.front .front-block:has(+ .sponsor) {
+  margin-bottom: 0;
+}
+.front .sponsor + .front-block,
+.front div:has(> .sponsor:last-child) + div > .front-category:first-child {
+  margin-top: 0;
 }
 .front :is(.latest-list, .press-grid) > .sponsor {
   width: 100%;
@@ -10,12 +18,12 @@
 }
 .front :is(.article-body, .public-article-blocks) > .sponsor {
   width: 100%;
-  margin: 36px 0;
+  margin: clamp(24px, 2.4vw, 32px) 0;
 }
 .front .sponsor > span {
   display: block;
   text-align: center;
-  margin: 0 0 7px;
+  margin: 0 0 10px;
   color: var(--front-secondary);
   font: 500 10px/1.2 var(--sans);
   letter-spacing: 0.14em;

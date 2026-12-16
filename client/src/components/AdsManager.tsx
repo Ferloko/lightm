@@ -94,6 +94,7 @@ export default function AdsManager({ readOnly }: { readOnly: boolean }) {
   const [notice, message] = useState("");
   const settings = draft ?? saved;
   const ad = settings.ads.find(item => item.id === selected) ?? settings.ads[0];
+  const [art, setArt] = useState({ src: "", ratio: 0 });
   const src = ad && safeImageUrl(mobile && ad.mobile ? ad.mobile : ad.image);
   const patch = (changes: Partial<AdSettings>) => {
     message("");
@@ -272,11 +273,21 @@ export default function AdsManager({ readOnly }: { readOnly: boolean }) {
               className="ads-art"
               style={{
                 maxWidth: mobile ? 380 : "100%",
-                aspectRatio: mobile && ad.mobile ? 3 : settings.tall ? 4 : 6,
+                aspectRatio: Math.max(
+                  mobile && ad.mobile ? 3 : settings.tall ? 4 : 6,
+                  art.src === src ? Math.min(6, art.ratio) : 0
+                ),
               }}
             >
               {src ? (
-                <img referrerPolicy="no-referrer" src={src} alt={ad.alt} />
+                <img
+                  referrerPolicy="no-referrer"
+                  src={src}
+                  alt={ad.alt}
+                  onLoad={({ currentTarget: image }) =>
+                    setArt({ src, ratio: image.naturalWidth / image.naturalHeight })
+                  }
+                />
               ) : (
                 "Añade la imagen del anuncio"
               )}
