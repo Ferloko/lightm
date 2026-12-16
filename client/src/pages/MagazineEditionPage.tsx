@@ -77,6 +77,20 @@ export default function MagazineEditionPage() {
       window.prompt("Copia este enlace", url);
     }
   };
+  const readerBar = (
+    <div className="press-reader-bar">
+      <strong>{edition.title}</strong>
+      <span className="press-reader-actions">
+        <button type="button" onClick={() => void copyReaderLink()} aria-label="Copiar enlace del lector">
+          {copied ? <Check size={18} /> : <Link2 size={18} />}
+          <span>{copied ? "Copiado" : "Copiar enlace"}</span>
+        </button>
+        <button type="button" onClick={closeReader} aria-label="Cerrar lector">
+          <X size={20} />
+        </button>
+      </span>
+    </div>
+  );
   const pages = samplePages(edition);
   const available = Boolean(ownReader || edition.embedHtml || edition.iframe || edition.src);
   return (
@@ -92,28 +106,16 @@ export default function MagazineEditionPage() {
         <ImageLightbox images={pages} index={preview} onIndexChange={setPreview} onClose={() => setPreview(null)} />
       )}
       {available && isReaderOpen && (
-        <section className="press-reader" id="magazine-inline-reader" aria-label={`Lector de ${edition.title}`}>
-          <div className="press-reader-bar">
-            <div>
-              <p className="eyebrow">Lector digital</p>
-              <strong>{edition.title}</strong>
-            </div>
-            <span className="press-reader-actions">
-              <button type="button" onClick={() => void copyReaderLink()} aria-label="Copiar enlace del lector">
-                {copied ? <Check size={18} /> : <Link2 size={18} />}
-                <span>{copied ? "Copiado" : "Copiar enlace"}</span>
-              </button>
-              <button type="button" onClick={closeReader} aria-label="Cerrar lector">
-                <X size={20} />
-              </button>
-            </span>
-          </div>
+        <section className={ownReader ? "press-reader press-reader--native" : "press-reader"} id="magazine-inline-reader" aria-label={`Lector de ${edition.title}`}>
           {ownReader ? (
             <Suspense fallback={<div className="flipbook-reader" />}>
-              <FlipbookReader key={edition.number} volume={edition.number} flipbook={ownReader} title={edition.title} />
+              <FlipbookReader key={edition.number} volume={edition.number} flipbook={ownReader} title={edition.title} toolbar={readerBar} />
             </Suspense>
           ) : (
-            <iframe {...readerProps} title={`Lector digital de ${edition.title}`} allow="fullscreen" />
+            <>
+              {readerBar}
+              <iframe {...readerProps} title={`Lector digital de ${edition.title}`} allow="fullscreen" />
+            </>
           )}
         </section>
       )}

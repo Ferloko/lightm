@@ -109,7 +109,7 @@ export function useReaderZoom(
       }
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return;
       cancelTap();
       switch (event.key) {
         case "+": case "=": zoom(0.25); break;
@@ -143,5 +143,13 @@ export function useReaderZoom(
     };
   }, [frameRef, stageRef, turn, move, zoom]);
 
-  return { view, smooth, zoom };
+  const fitWidth = () => {
+    const frame = frameRef.current, stage = stageRef.current;
+    if (!frame || !stage) return;
+    const scale = frame.clientWidth / (stage.offsetWidth / (singleCover ? 2 : 1));
+    // Centre horizontally and start at the top of the page, even after a pan.
+    move(scale, viewRef.current, { x: 0, y: stage.offsetHeight * scale / 2 }, true);
+  };
+
+  return { view, smooth, zoom, fitWidth };
 }

@@ -10,9 +10,3 @@ html:has(.embedded-edition) { scrollbar-gutter: auto; overflow: hidden; }
   font: 600 14px/1.2 var(--sans);
 }
 .embedded-edition > :is(a, span) { place-self: center; color: inherit; }
-.embedded-edition .flipbook-reader__controls { background: #101011; }
-.embedded-edition .flipbook-reader__frame { background: radial-gradient(ellipse, #343436, #18181a); }
-@media (max-height: 440px) {
-  .embedded-edition .flipbook-reader__controls { padding: 2px 0; font-size: 12px; }
-  .embedded-edition .flipbook-reader__controls button { height: 36px; }
-}

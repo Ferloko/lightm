@@ -3999,39 +3999,6 @@ html.dark .traffic-chart .traffic-chart__bar.is-active i { background: #f1eee7; 
 /* Lector propio (flipbook) */
 .magazine-inline-reader__actions { display: inline-flex; align-items: center; gap: 6px; }
 .magazine-inline-reader__actions button { align-items: center; gap: 6px; font: 12px var(--sans, inherit); letter-spacing: .04em; text-transform: uppercase; }
-.flipbook-reader { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-height: 0; height: 100%; background: #1d1d1d; color: #f2f0eb; }
-.flipbook-reader:fullscreen, .flipbook-reader[data-expanded="true"] { background: #111; }
-.flipbook-reader[data-expanded="true"] { position: fixed; inset: 0; z-index: 1000; height: 100dvh; }
-.flipbook-reader__stage .stf__parent { height: 100%; }
-.flipbook-reader__stage * { transition: none !important; }
-.flipbook-reader__frame { min-height: 0; display: grid; place-items: center; overflow: clip; cursor: zoom-in; touch-action: pan-y; user-select: none; }
-.front .front-main .flipbook-reader__frame:focus-visible { outline: 1px solid #fff5; outline-offset: -2px; }
-.flipbook-reader__frame[data-zoomed="true"] { cursor: grab; touch-action: none; }
-.flipbook-reader__frame[data-zoomed="true"]:active { cursor: grabbing; }
-.flipbook-reader__frame[data-turning="true"] { pointer-events: none; }
-.flipbook-reader__stage { pointer-events: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .flipbook-reader__stage[data-smooth="true"] { transition: transform 240ms cubic-bezier(.2,.7,.2,1); }
-}
-.flipbook-page { background: #fff; overflow: hidden; }
-.flipbook-page img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
-.flipbook-reader__controls, .flipbook-reader__group { display: flex; align-items: center; justify-content: center; }
-.flipbook-reader__controls { gap: clamp(4px, 1vw, 14px); padding: 8px 0 max(8px, env(safe-area-inset-bottom)); font-variant-numeric: tabular-nums; }
-.flipbook-reader__group { gap: 2px; }
-.flipbook-reader__group::after { content: ""; height: 18px; width: 1px; background: #fff3; margin-left: clamp(2px, 1vw, 12px); }
-.flipbook-reader__group span { min-width: 74px; text-align: center; white-space: nowrap; }
-.flipbook-reader__controls button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: none; padding: 0; background: transparent; color: inherit; cursor: pointer; border-radius: 50%; }
-.flipbook-reader__controls .flipbook-reader__reset { width: 52px; font: inherit; border-radius: 4px; }
-.flipbook-reader__controls button:disabled { opacity: .35; cursor: default; }
-.flipbook-reader__controls button:enabled:hover { background: #ffffff18; }
-.flipbook-reader__controls button:focus-visible { outline: 2px solid #f2f0eb; }
-@media (max-width: 420px) {
-  .flipbook-reader__group { gap: 0; }
-  .flipbook-reader__group span { min-width: 60px; }
-  .flipbook-reader__controls button { width: 10vw; }
-  .flipbook-reader__controls .flipbook-reader__reset { width: 42px; }
-}
-.flipbook-reader__error { margin: 0; color: #f2f0eb; }
 @media (max-width: 700px) { .magazine-inline-reader__actions button span { display: none; } }
 .flipbook-uploader small { display: block; }
 .flipbook-uploader__summary { display: flex; gap: 12px; align-items: center; }
