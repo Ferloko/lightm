@@ -4,7 +4,7 @@ import { readerLayout, readerPageSize } from "@/lib/readerLayout";
 import { maxZoom } from "@/lib/readerZoom";
 import { spread, useReading } from "@/lib/audience";
 import { ArrowLeft, ArrowRight, Maximize2, Minimize2, Minus, MoveHorizontal, Plus } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PageFlip } from "page-flip";
 import type { Flipbook } from "@/lib/flipbook";
 
@@ -85,6 +85,11 @@ export default function FlipbookReader({ flipbook, title, volume, toolbar }: { t
     stage.style.height = `${size.height}px`;
     return size.width;
   }, [ratio]);
+
+  // Reserve the final layout before the browser scrolls to #leer, even on a slow import.
+  useLayoutEffect(() => {
+    if (stageRef.current) fit();
+  }, [fit]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -185,7 +190,7 @@ export default function FlipbookReader({ flipbook, title, volume, toolbar }: { t
     <div className="flipbook-reader__frame" ref={frameRef} tabIndex={0}
       role="group" aria-label={`Páginas de ${title}. ${hint}`} data-zoomed={view.scale > 1} data-turning={turning}>
       {failed ? <p className="flipbook-reader__error">No se pudo cargar el lector. Recarga la página.</p> :
-        <div className="flipbook-reader__stage" ref={stageRef} data-smooth={smooth || turning}
+        <div className="flipbook-reader__stage" ref={stageRef} data-ready={ready} data-smooth={smooth || turning}
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale}) translateX(${shift}%)` }} />}
     </div>
     <div className="flipbook-reader__controls">
