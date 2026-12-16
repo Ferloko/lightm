@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ExternalLink, Eye, Plus, RotateCcw, Save, Trash2, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import { assignPersonSlugs, defaultMastheadTeam, emptyPersonDetails, fetchMastheadTeam, saveMastheadTeam, type MastheadMember, type MastheadPerson } from "@/lib/masthead";
+import { bylineKey, assignPersonSlugs, defaultMastheadTeam, emptyPersonDetails, fetchMastheadTeam, saveMastheadTeam, type MastheadMember, type MastheadPerson } from "@/lib/masthead";
 import { describeError } from "@/lib/supabase";
 import { safeImageUrl } from "@/lib/utils";
 import { ImageUrlFrame, InlineText } from "@/components/InlineEditing";
@@ -16,7 +16,7 @@ const newPerson = (): MastheadPerson => ({ ...emptyPersonDetails(), id: createId
 type Selection = { memberId: string; personId: string } | null;
 
 
-export default function MastheadManager({ readOnly = false }: { readOnly?: boolean }) {
+export default function MastheadManager({ readOnly = false, authors = [] }: { readOnly?: boolean; authors?: string[] }) {
   const [members, setMembers] = useState<MastheadMember[]>(defaultMastheadTeam);
   const [saved, setSaved] = useState<MastheadMember[]>(defaultMastheadTeam);
   const [selected, setSelected] = useState<Selection>(null);
@@ -52,7 +52,20 @@ export default function MastheadManager({ readOnly = false }: { readOnly?: boole
   const save = async () => {
     const unnamed = members.flatMap((member) => member.people.filter((person) => !person.name.trim()).map((person) => ({ member, person })));
     if (unnamed.length) { setSelected({ memberId: unnamed[0].member.id, personId: unnamed[0].person.id }); setNotice("Escribe el nombre de cada persona (está seleccionada la que falta) o quítala antes de guardar."); return; }
-    const cleaned = assignPersonSlugs(members.map((member) => ({ ...member, role: member.role.trim(), people: member.people.map((person) => ({ ...person, name: person.name.trim(), image: person.image.trim(), coverImage: person.coverImage.trim(), gallery: person.gallery.map((item) => item.trim()).filter(Boolean), facts: person.facts.filter((fact) => fact.label.trim() && fact.value.trim()) })) })).filter((member) => member.role));
+    const claimed = new Map<string, string>();
+    for (const member of members) {
+      for (const person of member.people) {
+        const key = bylineKey(person.byline);
+        if (!key) continue;
+        if (claimed.has(key)) {
+          setSelected({ memberId: member.id, personId: person.id });
+          setNotice(`La firma «${person.byline}» ya está vinculada a ${claimed.get(key)}. Elige otra firma o deja el campo vacío.`);
+          return;
+        }
+        claimed.set(key, person.name);
+      }
+    }
+    const cleaned = assignPersonSlugs(members.map((member) => ({ ...member, role: member.role.trim(), people: member.people.map((person) => ({ ...person, byline: person.byline?.trim(), name: person.name.trim(), image: person.image.trim(), coverImage: person.coverImage.trim(), gallery: person.gallery.map((item) => item.trim()).filter(Boolean), facts: person.facts.filter((fact) => fact.label.trim() && fact.value.trim()) })) })).filter((member) => member.role));
     if (!cleaned.length) { setNotice("Añade al menos un cargo antes de guardar."); return; }
     setSaving(true); setNotice("");
     try {
@@ -107,10 +120,18 @@ export default function MastheadManager({ readOnly = false }: { readOnly?: boole
             <button type="button" className="runway-studio__back" onClick={() => setSelected(null)}><ArrowLeft size={14} /> Todo el equipo</button>
             <div className="place-editor__portrait" title="La foto de la lista del Masthead (vertical, 9:16). Clic en la miniatura para cambiarla."><ImageUrlFrame className="masthead-place__portrait" src={current.person.image} onChange={(image) => updatePerson(current.member.id, current.person.id, { image })} emptyLabel="+" readOnly={readOnly} /><span>Retrato<small>En la lista del Masthead</small></span></div>
             <label>Cargo<select value={current.member.id} onChange={(event) => changeRole(event.target.value)}>{members.map((member) => <option key={member.id} value={member.id}>{member.role || "Sin nombre"}</option>)}</select></label>
+            <label>Firma en artículos
+              <input list="masthead-authors" placeholder="Sin enlace" value={current.person.byline ?? ""}
+                aria-describedby="byline-help" onChange={event => updatePerson(current.member.id, current.person.id, { byline: event.target.value })} />
+              <datalist id="masthead-authors">
+                {[...new Set([current.person.name, ...authors].filter(Boolean))].sort().map(name => <option key={name} value={name} />)}
+              </datalist>
+            </label>
             <label>Orden<span className="masthead-panel__order"><button type="button" onClick={() => movePersonWithin(-1)} disabled={current.index === 0} aria-label="Mover antes"><ArrowLeft size={13} /></button><span>{current.index + 1} de {current.member.people.length}</span><button type="button" onClick={() => movePersonWithin(1)} disabled={current.index === current.member.people.length - 1} aria-label="Mover después"><ArrowRight size={13} /></button></span></label>
           </fieldset>
           <div className="masthead-place__actions">{current.person.slug ? <a className="admin-secondary place-editor__preview" href={`/masthead/${current.person.slug}`} target="_blank" rel="noreferrer"><ExternalLink size={13} /> /masthead/{current.person.slug}</a> : <small>La URL se crea al guardar</small>}<button type="button" className="admin-secondary place-editor__preview" onClick={() => setCleanPreview(true)}><Eye size={14} /> Vista previa limpia</button>{!readOnly && <button type="button" className="masthead-panel__remove" onClick={removePerson}><Trash2 size={13} /> Quitar persona</button>}</div>
         </div>
+        <p className="place-editor__hint" id="byline-help">Elige o escribe la firma que enlazará a este perfil en todos sus artículos. Deja el campo vacío para quitar el enlace.</p>
         <p className="place-editor__hint">{readOnly ? "Solo lectura." : "Haz clic en el nombre, la frase, los datos, la biografía o las imágenes para cambiarlos ahí mismo."}</p>
         <div className="place-editor__paper" onClickCapture={keepLinksInPlace}><div className="site-shell editorial-page"><MastheadPersonView member={current.member} person={current.person} edit={readOnly ? undefined : (patch) => updatePerson(current.member.id, current.person.id, patch)} /></div></div>
       </div>}

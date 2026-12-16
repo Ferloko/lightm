@@ -322,3 +322,11 @@ body:has(.reader-page) .lightbox button { border-radius: 0; }
   .reader-page .scroll-ready { opacity: 1 !important; translate: none !important; transition: none !important; }
   .reader-page *, .reader-search * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+.press-reading .article-byline {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.press-reading .article-byline:is(:hover, :focus-visible) { color: var(--front-text); }

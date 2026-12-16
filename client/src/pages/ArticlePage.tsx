@@ -1,3 +1,4 @@
+import AuthorLink from "@/components/AuthorLink";
 import SponsorSlot from "@/components/SponsorSlot";
 import { FrontLayout } from "@/components/FrontLayout";
 import { Subscribe } from "@/components/Publication";
@@ -40,7 +41,7 @@ export default function ArticlePage() {
               nueva idea de lo que significa estar bien vestido.
             </p>
             <div className="article-meta">
-              <span>Por Inés Valdés</span>
+              <span>Por <AuthorLink author="Inés Valdés" /></span>
               <span>12 min de lectura</span>
               <span>06.10.2026</span>
             </div>
