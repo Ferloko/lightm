@@ -1,3 +1,4 @@
+import SponsorSlot from "@/components/SponsorSlot";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
@@ -94,6 +95,7 @@ export default function Home() {
       <Newsletter {...newsletter} />
       {!busy && <Latest feature={feature} lead={lead} stories={stories} />}
       <Issues />
+      {!busy && !categories.length && <SponsorSlot area="home" />}
       {categories.map(({ label, stories }, index) => (
         <div key={label}>
           <section className="front-block front-category" id={label.toLowerCase()}>
@@ -109,6 +111,7 @@ export default function Home() {
               ))}
             </div>
           </section>
+          {index === 0 && <SponsorSlot area="home" />}
           {index === Math.min(1, categories.length - 1) && <Voices voices={voices} />}
         </div>
       ))}

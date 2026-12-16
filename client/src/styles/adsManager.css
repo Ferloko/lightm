@@ -1,0 +1,152 @@
+.ads-studio {
+  font: 14px/1.4 var(--sans);
+  color: var(--ink);
+}
+.ads-studio :is(fieldset, .ads-editor, .ads-list, .ads-fields label) {
+  min-width: 0;
+}
+.ads-studio fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.ads-studio h2 {
+  margin: 0;
+  font: 600 19px/1.2 var(--sans);
+  letter-spacing: -0.04em;
+}
+.ads-studio p {
+  color: var(--muted);
+  margin: 12px 0;
+  font-size: 13px;
+}
+.ads-bar,
+.ads-bar > div,
+.ads-studio button,
+.ads-studio label:has([type="checkbox"]),
+.ads-places {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ads-bar,
+.ads-bar > div,
+.ads-places {
+  flex-wrap: wrap;
+}
+.ads-bar {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.ads-studio button,
+.ads-studio summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.ads-studio button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ads-studio summary {
+  font-weight: 600;
+  padding: 16px 0;
+}
+.ads-options,
+.ads-metrics {
+  margin: 20px 0 28px;
+  border-block: 1px solid var(--line);
+}
+.ads-layout {
+  display: grid;
+  grid-template-columns: minmax(225px, 27%) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 52px);
+}
+.ads-studio .ads-item {
+  width: 100%;
+  text-align: left;
+  align-items: flex-start;
+  gap: 5px;
+  flex-direction: column;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ads-item[aria-pressed="true"] {
+  background: var(--paper-deep);
+  box-shadow: inset 2px 0 var(--ink);
+}
+.ads-item span,
+.ads-bar button[aria-pressed="false"] {
+  color: var(--muted);
+}
+.ads-bar button[aria-pressed] {
+  padding: 6px;
+}
+.ads-bar button[aria-pressed="true"] {
+  box-shadow: 0 1px currentColor;
+}
+.ads-art {
+  display: grid;
+  place-items: center;
+  margin: 0 auto 22px;
+  background: var(--paper-deep);
+  color: var(--muted);
+  width: 100%;
+}
+.ads-art img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.ads-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0 24px;
+}
+.ads-studio label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.ads-studio :is(input:not([type="checkbox"]), select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  margin-top: 5px;
+  font-size: 14px;
+}
+.ads-studio input[type="checkbox"] {
+  accent-color: var(--ink);
+  width: 16px;
+  height: 16px;
+}
+.ads-places {
+  gap: 12px 20px;
+  margin: 16px 0;
+}
+.ads-metrics {
+  overflow-x: auto;
+}
+.ads-metrics table {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+.ads-metrics :is(td, th) {
+  padding: 7px 5px;
+}
+@media (max-width: 1050px) {
+  .ads-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .ads-fields {
+    grid-template-columns: 1fr;
+  }
+}

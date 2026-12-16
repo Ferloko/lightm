@@ -1,3 +1,4 @@
+import SponsorSlot from "@/components/SponsorSlot";
 import { useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { FrontLayout, Newsletter } from "@/components/FrontLayout";
@@ -64,7 +65,7 @@ export default function LatestPage() {
   const showMore = () => {
     setCount(count + batchSize);
     requestAnimationFrame(() => {
-      list.current?.children[count]?.querySelector("a")?.focus({ preventScroll: true });
+      list.current?.querySelectorAll("article")[count]?.querySelector("a")?.focus({ preventScroll: true });
     });
   };
 
@@ -73,7 +74,11 @@ export default function LatestPage() {
       <h1 id="latest-heading">Lo último</h1>
       <div ref={list} className="latest-list" aria-busy={loading}>
         {loading ? <p role="status">Cargando historias…</p> :
-          stories.length ? stories.slice(0, count).map(article => <LatestStory article={article} key={article.id} />) :
+          stories.length ? <>
+            {stories.slice(0, batchSize).map(article => <LatestStory article={article} key={article.id} />)}
+            <SponsorSlot area="latest" />
+            {stories.slice(batchSize, count).map(article => <LatestStory article={article} key={article.id} />)}
+          </> :
           <p>Aún no hay historias publicadas.</p>}
       </div>
       {stories.length > count && <button className="front-catalog" type="button" onClick={showMore}>Mostrar más</button>}

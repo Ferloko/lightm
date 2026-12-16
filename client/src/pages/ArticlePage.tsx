@@ -1,3 +1,4 @@
+import SponsorSlot from "@/components/SponsorSlot";
 import { FrontLayout } from "@/components/FrontLayout";
 import { Subscribe } from "@/components/Publication";
 import { useStoryMetadata } from "@/hooks/useStoryMetadata";
@@ -78,6 +79,7 @@ export default function ArticlePage() {
             </div>
           </div>
           <blockquote>“La elegancia no es una respuesta: es una forma de hacer preguntas.”</blockquote>
+          <SponsorSlot area="article" />
           <div className="article-end">
             <ArticleEngagement articleKey="legacy:vestirse-de-futuro" />
             <a href="/business#colaboraciones" aria-label="Contactar con LIGHT">

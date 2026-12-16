@@ -1,3 +1,4 @@
+import SponsorSlot from "@/components/SponsorSlot";
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Plus, Trash2 } from "lucide-react";
 import { ImageUrlFrame, InlineText } from "@/components/InlineEditing";
 import { useEffect } from "react";
@@ -93,6 +94,7 @@ export function LivingItemView({ guide, item, category: cat, edit }: { guide: Li
         {up && <button type="button" className="lgd-edit-add" onClick={() => up({ gallery: [...item.gallery, ""] })}><Plus size={18} /> Añadir a la galería</button>}
       </section>}
 
+      {!edit && <SponsorSlot area="review" />}
       {!edit && more.length > 0 && <section className="front-block">
         <div className="front-heading"><h2>Más en {cat.label}</h2><Link href={`/living#${livingAnchor(cat)}`}>Ver todo <ArrowUpRight size={14} /></Link></div>
         <div className="guide-grid">{more.map(entry => <LivingReview key={entry.id} item={entry} category={cat} />)}</div>

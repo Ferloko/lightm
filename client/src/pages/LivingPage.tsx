@@ -1,3 +1,4 @@
+import SponsorSlot from "@/components/SponsorSlot";
 import { useEffect } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useHashLocation } from "wouter/use-hash-location";
@@ -73,6 +74,7 @@ export default function LivingPage() {
         </details>}
       </section>
 
+      <SponsorSlot area="living" />
       {!!stories.length && <section id="historias" className="front-block guide-stories">
         <div className="front-heading">
           <h2>Historias de Living</h2>

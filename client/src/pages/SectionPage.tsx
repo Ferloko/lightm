@@ -1,3 +1,4 @@
+import SponsorSlot from "@/components/SponsorSlot";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { StoryCardsSkeleton } from "@/components/EditorialSkeleton";
@@ -32,13 +33,14 @@ export default function SectionPage({ section }: { section: keyof typeof labels 
           <StoryCardsSkeleton />
         ) : stories.length ? (
           <div className="press-grid press-section">
-            {stories.map(article => (
-              <StoryTile key={article.id} article={article} />
-            ))}
+            {stories.slice(0, 6).map(article => <StoryTile key={article.id} article={article} />)}
+            {stories.length > 6 && <SponsorSlot area={section} />}
+            {stories.slice(6).map(article => <StoryTile key={article.id} article={article} />)}
           </div>
         ) : (
           <p>Estamos preparando las primeras historias de {label}.</p>
         )}
+        {!loading && stories.length > 0 && stories.length <= 6 && <SponsorSlot area={section} />}
       </section>
       <Subscribe />
     </FrontLayout>

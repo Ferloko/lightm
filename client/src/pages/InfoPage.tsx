@@ -1,3 +1,4 @@
+import SponsorSlot from "@/components/SponsorSlot";
 import { FrontLayout } from "@/components/FrontLayout";
 import { PageCover } from "@/components/Publication";
 import { ArrowUpRight } from "lucide-react";
@@ -110,6 +111,7 @@ function MagazineCatalog({ note }: { note: string }) {
           </Link>
         ))}
       </div>
+      {!loading && <SponsorSlot area="magazine" />}
     </section>
   );
 }

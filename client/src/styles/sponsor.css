@@ -1,0 +1,77 @@
+.front .sponsor {
+  width: min(100%, var(--front-width));
+  margin: var(--front-space) auto;
+  grid-column: 1 / -1;
+  clear: both;
+}
+.front :is(.latest-list, .press-grid) > .sponsor {
+  width: 100%;
+  margin: 12px 0;
+}
+.front :is(.article-body, .public-article-blocks) > .sponsor {
+  width: 100%;
+  margin: 36px 0;
+}
+.front .sponsor > span {
+  display: block;
+  text-align: center;
+  margin: 0 0 7px;
+  color: var(--front-secondary);
+  font: 500 10px/1.2 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.front .sponsor-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.front .sponsor-frame a {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.front .sponsor-frame a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.front .sponsor .sponsor-frame img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity ease-in-out;
+}
+.front .sponsor-frame i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: white;
+  pointer-events: none;
+  transform-origin: left;
+  animation: sponsor-timer linear both;
+}
+@keyframes sponsor-timer {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (max-width: 760px) {
+  /* The full-width slot is not a story when balancing mobile rows. */
+  .front .press-section:has(> .sponsor) > :first-child:nth-last-child(odd) {
+    grid-column: auto;
+  }
+  .front .press-section:has(> .sponsor) > :first-child:nth-last-child(odd) h3 {
+    font-size: 17px;
+  }
+  .front .press-section > .sponsor + :nth-last-child(odd) {
+    grid-column: 1/-1;
+  }
+}

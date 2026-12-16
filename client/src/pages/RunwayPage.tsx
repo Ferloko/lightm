@@ -1,3 +1,4 @@
+import SponsorSlot from "@/components/SponsorSlot";
 import { FrontLayout } from "@/components/FrontLayout";
 import { PageCover } from "@/components/Publication";
 import { Search } from "lucide-react";
@@ -163,6 +164,7 @@ export default function RunwayPage() {
           !filteredBrands.length && <p>No encontramos ninguna firma.</p>
         )}
       </section>
+      {!loading && <SponsorSlot area="runway" />}
     </FrontLayout>
   );
 }
