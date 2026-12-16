@@ -50,6 +50,10 @@ const legalSections = {
       body: "Usamos los datos para prestar el servicio solicitado, enviarte la correspondencia cuando la pides, entender qué contenidos se consultan y mejorar la experiencia editorial. No vendemos listas de correo ni usamos tus datos para fines incompatibles con estas finalidades.",
     },
     {
+      title: "Comentarios de invitados",
+      body: "El nombre que elijas, tu comentario y la fecha serán públicos. Evita incluir datos personales. Guardamos una clave aleatoria en este navegador y su huella en la base de datos para gestionar tus comentarios, reacciones y denuncias. Puedes editar o borrar tu mensaje durante 15 minutos desde el mismo navegador. El equipo de LIGHT puede moderarlo.",
+    },
+    {
       title: "Participación y Me gusta",
       body: "Si marcas Me gusta, LIGHT genera un identificador aleatorio en este navegador para evitar contar dos veces el mismo navegador. Cuando Supabase está conectado, se conserva ese identificador junto a la historia y la fecha, sin asociarlo a tu nombre o correo. Puedes quitar el Me gusta desde el mismo navegador; si borras el almacenamiento del navegador, se tratará como una visita nueva.",
     },

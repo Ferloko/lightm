@@ -1,3 +1,5 @@
+import { originalKey } from "@/lib/discussion";
+import Discussion from "@/components/Discussion";
 import AuthorLink from "@/components/AuthorLink";
 import SponsorSlot from "@/components/SponsorSlot";
 import { FrontLayout } from "@/components/FrontLayout";
@@ -92,6 +94,7 @@ export default function ArticlePage() {
           </div>
         </section>
       </main>
+      <Discussion key={originalKey} story={originalKey} />
       <Subscribe />
     </FrontLayout>
   );
