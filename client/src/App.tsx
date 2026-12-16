@@ -21,6 +21,7 @@ const BrandPage = lazy(() => import("./pages/BrandPage"));
 import ScrollAnimations from "./components/ScrollAnimations";
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const DynamicArticlePage = lazy(() => import("./pages/DynamicArticlePage"));
+const EmbeddedEdition = lazy(() => import("./pages/EmbeddedEdition"));
 const MagazineEditionPage = lazy(() => import("./pages/MagazineEditionPage"));
 const ArchivePage = lazy(() => import("./pages/ArchivePage"));
 const LivingPage = lazy(() => import("./pages/LivingPage"));
@@ -131,5 +132,14 @@ function Router() {
 }
 
 export default function App() {
+  const [, embedded] = useRoute("/embed/revista/:number");
+  if (embedded) return (
+    <ErrorBoundary>
+      <PageViewTracker />
+      <Suspense fallback={<div aria-busy="true" aria-label="Cargando revista" />}>
+        <EmbeddedEdition number={embedded.number} />
+      </Suspense>
+    </ErrorBoundary>
+  );
   return <ErrorBoundary><ThemeProvider defaultTheme="light" switchable><TooltipProvider><Analytics mode="production" /><SpeedInsights /><Toaster /><PageViewTracker /><GlobalSearchLayer /><ScrollAnimations /><PageTransition><Suspense fallback={<div className="min-h-screen route-loading" aria-busy="true" aria-label="Cargando página" />}><Router /></Suspense></PageTransition></TooltipProvider></ThemeProvider></ErrorBoundary>;
 }

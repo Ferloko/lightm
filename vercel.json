@@ -5,6 +5,14 @@
   "outputDirectory": "dist/public",
   "rewrites": [
     {
+      "source": "/embed/revista/:number",
+      "destination": "/api/edition?number=:number&embed=1"
+    },
+    {
+      "source": "/revista/:number",
+      "destination": "/api/edition?number=:number"
+    },
+    {
       "source": "/historias/:slug",
       "destination": "/api/story?slug=:slug"
     },
@@ -19,6 +27,9 @@
   ],
   "functions": {
     "api/story.ts": {
+      "includeFiles": "dist/public/index.html"
+    },
+    "api/edition.ts": {
       "includeFiles": "dist/public/index.html"
     }
   }

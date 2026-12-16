@@ -1,3 +1,4 @@
+import { editionHtml, editionOEmbed, editionOrigin } from "../editionEmbed";
 import { storyHtml } from "../storyHtml";
 import { originalStory } from "../../shared/storyMetadata";
 import express, { type Express } from "express";
@@ -61,6 +62,23 @@ export function serveStatic(app: Express) {
   }
 
   app.use(express.static(distPath));
+
+  app.get("/api/oembed", async (req, res, next) => {
+    try {
+      const origin = editionOrigin(req.protocol + "://" + req.get("host"));
+      const result = await editionOEmbed(origin, req.query);
+      res.status(result.status).set("Access-Control-Allow-Origin", "*").json(result.body);
+    } catch (error) { next(error); }
+  });
+
+  app.get(["/revista/:number", "/embed/revista/:number"], async (req, res, next) => {
+    try {
+      const template = await fs.promises.readFile(path.join(distPath, "index.html"), "utf8");
+      const origin = editionOrigin(req.protocol + "://" + req.get("host"));
+      const result = await editionHtml(template, origin, req.params.number, req.path.startsWith("/embed/"));
+      res.status(result.status).set("Cache-Control", "private, no-store").type("html").send(result.html);
+    } catch (error) { next(error); }
+  });
 
   app.get(["/historias/:slug", originalStory.path], async (req, res, next) => {
     try {

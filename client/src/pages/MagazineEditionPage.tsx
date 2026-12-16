@@ -1,3 +1,5 @@
+import { useStoryMetadata } from "@/hooks/useStoryMetadata";
+import { editionPath, editionSummary } from "@shared/editionMetadata";
 import { useEditionEvents } from "@/lib/audience";
 import { FrontLayout } from "@/components/FrontLayout";
 import { Missing } from "@/components/Publication";
@@ -16,6 +18,7 @@ export default function MagazineEditionPage() {
   const [, params] = useRoute("/revista/:number");
   const [catalog, catalogLoading] = useMagazineEditions();
   const edition = catalog.find(item => item.number === (params?.number || ""));
+  useStoryMetadata(edition ? editionSummary(edition) : null);
   const [isReaderOpen, setIsReaderOpen] = useState(
     () => typeof window !== "undefined" && window.location.hash === "#leer"
   );
@@ -65,7 +68,7 @@ export default function MagazineEditionPage() {
     : { src: edition.iframe || edition.src };
   const ownReader = hasFlipbook(edition) ? edition.flipbook : null;
   const copyReaderLink = async () => {
-    const url = `${window.location.origin}/revista/${edition.number}#leer`;
+    const url = window.location.origin + editionPath(edition.number, Boolean(ownReader)) + (ownReader ? "" : "#leer");
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);

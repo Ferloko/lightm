@@ -6,7 +6,7 @@ import {
   type StorySummary,
 } from "../shared/storyMetadata.js";
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

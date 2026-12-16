@@ -64,7 +64,7 @@ export function audienceVisit(path: string) {
   const ref = firstView ? source(document.referrer, location.hostname) : "internal";
   firstView = false;
   const device = innerWidth < 700 ? "mobile" : innerWidth < 1050 ? "tablet" : "desktop";
-  const number = /^\/revista\/(\d{1,8})\/?$/.exec(path)?.[1];
+  const number = /^\/(?:embed\/)?revista\/(\d{1,8})\/?$/.exec(path)?.[1];
   send(number || "", "visit", device + "/" + ref);
 }
 
