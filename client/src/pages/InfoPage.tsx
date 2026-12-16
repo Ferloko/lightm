@@ -42,6 +42,10 @@ const legalSections = {
       body: "LIGHT puede recibir la información que decides compartir, como tu correo electrónico al suscribirte a Correspondencia LIGHT, además de datos técnicos básicos necesarios para mantener el sitio seguro y medir visitas agregadas. No pedimos datos sensibles para leer la revista.",
     },
     {
+      title: "Audiencia de la revista",
+      body: "Contamos visitas por tipo de pantalla y origen general, aperturas de ediciones y ampliaciones de muestras. En el lector de LIGHT también contamos las páginas mostradas, el tiempo visible y las llegadas a la última página. Estos recuentos diarios se guardan sin nombres, correos ni direcciones de procedencia. Los visores externos pueden aplicar sus propias políticas de privacidad.",
+    },
+    {
       title: "Para qué los usamos",
       body: "Usamos los datos para prestar el servicio solicitado, enviarte la correspondencia cuando la pides, entender qué contenidos se consultan y mejorar la experiencia editorial. No vendemos listas de correo ni usamos tus datos para fines incompatibles con estas finalidades.",
     },

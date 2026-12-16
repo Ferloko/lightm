@@ -1,0 +1,107 @@
+.audience {
+  color: var(--ink);
+  font: 14px/1.45 var(--sans);
+}
+.audience :is(button, select) {
+  cursor: pointer;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+.audience button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.audience button:is([aria-pressed="true"], :hover) {
+  border-color: var(--ink);
+  background: var(--paper-deep);
+}
+.audience p {
+  color: var(--muted);
+  margin: 14px 0;
+  font-size: 13px;
+}
+.aud-tools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.aud-kpis,
+.aud-catalog,
+.aud-panels {
+  display: grid;
+  gap: 16px;
+  margin: 22px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.aud-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-block: 1px solid var(--line);
+  padding: 24px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.aud-kpis strong {
+  display: block;
+  font-size: clamp(21px, 2.25vw, 38px);
+  color: var(--ink);
+  letter-spacing: -0.05em;
+  font-weight: 500;
+}
+.audience :is(h2, h3) {
+  margin: 0 0 18px;
+  font: 500 23px/1.2 var(--sans);
+  letter-spacing: -0.04em;
+}
+.aud-catalog button {
+  text-align: left;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.aud-catalog strong {
+  display: block;
+  font-size: 16px;
+  margin: 4px 0;
+}
+.aud-catalog img {
+  width: 25%;
+  aspect-ratio: 1/1.414;
+  object-fit: contain;
+}
+.aud-panels {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.aud-panels section {
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.aud-bar {
+  display: grid;
+  grid-template-columns: minmax(90px, 36%) 1fr auto;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.aud-bar div {
+  height: 5px;
+  background: var(--line);
+}
+.aud-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+@media (max-width: 850px) {
+  .aud-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .aud-panels {
+    grid-template-columns: 1fr;
+  }
+}

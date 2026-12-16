@@ -1,3 +1,4 @@
+import { useReading } from "@/lib/audience";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { PageFlip } from "page-flip";
@@ -7,7 +8,7 @@ import type { Flipbook } from "@/lib/flipbook";
  * Lector con paso de página para las ediciones que tienen lector propio.
  * page-flip mueve los nodos del DOM, así que las páginas se crean fuera de React.
  */
-export default function FlipbookReader({ flipbook, title }: { flipbook: Flipbook; title: string }) {
+export default function FlipbookReader({ flipbook, title, volume }: { volume?: string; flipbook: Flipbook; title: string }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const flipRef = useRef<PageFlip | null>(null);
@@ -16,6 +17,8 @@ export default function FlipbookReader({ flipbook, title }: { flipbook: Flipbook
   const [failed, setFailed] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const total = flipbook.pages.length;
+  const [ready, setReady] = useState(false);
+  useReading(ready && !failed ? volume : undefined, frameRef, index, total, portrait);
   const ratio = flipbook.width && flipbook.height ? flipbook.width / flipbook.height : 0.707;
 
   // Ancho máximo del libro para que quepa en el alto disponible.
@@ -68,6 +71,7 @@ export default function FlipbookReader({ flipbook, title }: { flipbook: Flipbook
       flip.on<"portrait" | "landscape">("changeOrientation", (event) => setPortrait(event.data === "portrait"));
       setPortrait(flip.getOrientation() === "portrait");
       flipRef.current = flip;
+      setReady(true);
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => {
       cancelled = true;

@@ -1,3 +1,4 @@
+import { useEditionEvents } from "@/lib/audience";
 import { FrontLayout } from "@/components/FrontLayout";
 import { Missing } from "@/components/Publication";
 import { EditionPresentation, samplePages } from "@/components/EditionPresentation";
@@ -42,6 +43,8 @@ export default function MagazineEditionPage() {
     return () => window.clearTimeout(timer);
   }, [edition, isReaderOpen]);
 
+  useEditionEvents(edition?.number, isReaderOpen && !hasFlipbook(edition) &&
+    Boolean(edition?.embedHtml || edition?.iframe || edition?.src), preview);
   if (!edition)
     return (
       <FrontLayout>
@@ -104,7 +107,7 @@ export default function MagazineEditionPage() {
           </div>
           {ownReader ? (
             <Suspense fallback={<div className="flipbook-reader" />}>
-              <FlipbookReader flipbook={ownReader} title={edition.title} />
+              <FlipbookReader key={edition.number} volume={edition.number} flipbook={ownReader} title={edition.title} />
             </Suspense>
           ) : (
             <iframe {...readerProps} title={`Lector digital de ${edition.title}`} allow="fullscreen" />

@@ -1,3 +1,4 @@
+import { audienceVisit } from "./audience";
 import { supabase } from "@/lib/supabase";
 
 const LOCAL_KEY = "light_page_views";
@@ -32,6 +33,7 @@ function readLocalViews(): LocalView[] {
 
 export async function trackPageView(path: string) {
   if (path.startsWith("/admin") || path.startsWith("/404")) return;
+  audienceVisit(path);
   if (/^\/historias\//i.test(path)) path = path.toLowerCase();
   if (supabase) {
     const visitorId = getVisitorId();
