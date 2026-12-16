@@ -197,12 +197,15 @@ body:has(.reader-page) .lightbox button { border-radius: 0; }
   .press-samples button:hover { transform: translateY(-3px); }
 }
 .press-reader { margin: 0 auto var(--front-space); width: min(96%,1540px); display: grid; grid-template-rows: auto max(420px,77svh); background: #090909; color: #fff; }
+/* Compensar el scroll-padding de 90px del sitio para dejar visibles los controles bajo la navegación. */
+.press main .press-reader:has(.flipbook-reader) { scroll-margin-top: -32px; height: max(260px, calc(100svh - 76px)); grid-template-rows: auto minmax(0, 1fr); }
+.press:has(.flipbook-reader) .home-back-to-top { display: none; }
 .press-reader iframe { min-height: 0; width: 100%; height: 100%; border: none; }
 .press-reader-bar, .press-reader-actions, .press-reader-bar button { display: flex; align-items: center; gap: 10px; }
 .press-reader-bar { padding: 12px 18px; justify-content: space-between; }
 .press-reader-bar .eyebrow { color: #ccc; margin: 0; font: 500 12px var(--sans); }
 .press-reader-bar button { font: 600 13px var(--sans); color: inherit; border: none; background: transparent; padding: 8px; }
-.press-reader .flipbook-reader__controls { background: #111; font: 600 14px var(--sans); color: white; }
+.press-reader .flipbook-reader__controls { background: #111; font: 600 clamp(12px, 3.25vw, 14px) var(--sans); font-variant-numeric: tabular-nums; color: white; }
 
 /* Información y equipo */
 .press-legal, .press-manifesto, .press .business-contact-form-section {
