@@ -340,3 +340,13 @@ body:has(.reader-page) .lightbox button { border-radius: 0; }
   text-underline-offset: 3px;
 }
 .press-reading .article-byline:is(:hover, :focus-visible) { color: var(--front-text); }
+
+/* Article Creator stores text and optional marks separately. */
+.creator-formatted,.creator-list li {white-space:pre-wrap;overflow-wrap:anywhere}
+:is(.creator-formatted,.creator-list) a {color:inherit;text-decoration:underline;text-underline-offset:3px}
+:is(.creator-formatted,.creator-list) mark {background:#e0db9e;color:#171717}
+:is(.creator-formatted,.creator-list) :is(b,strong){font-weight:700}
+:is(.creator-formatted,.creator-list) :is(i,em){font-style:italic}
+ul.creator-list{list-style:disc outside}
+ol.creator-list{list-style:decimal outside}
+.public-article-blocks .creator-list{padding-left:1.5em}

@@ -1,3 +1,4 @@
+import { LocalDrafts } from "@/components/creator/History";
 import StudioOverview from "@/components/StudioOverview";
 import StudioArchive, { emptyFilters, filterArticles } from "@/components/StudioArchive";
 import Audience from "@/components/Audience";
@@ -322,6 +323,23 @@ export default function AdminDashboard() {
       unsubscribers.forEach(unsubscribe => unsubscribe());
     };
   }, [navigate, loadArticles]);
+  useEffect(() => {
+    if (!isDemoMode || !session) return;
+    const scheduled = articles
+      .filter(a => a.scheduledAt)
+      .map(a => Date.parse(a.scheduledAt!))
+      .filter(Number.isFinite);
+    if (!scheduled.length) return;
+    const next = Math.min(...scheduled);
+    const timer = window.setTimeout(
+      () => {
+        void loadArticles();
+        window.dispatchEvent(new Event("light:editorial-updated"));
+      },
+      Math.min(2147483647, Math.max(0, next - Date.now()) + 20)
+    );
+    return () => clearTimeout(timer);
+  }, [session, articles, loadArticles]);
   const published = useMemo(() => articles.filter(article => article.status === "published"), [articles]);
   const [filters, setFilters] = useState(emptyFilters);
   const [showStats, setShowStats] = useState(false);
@@ -384,9 +402,11 @@ export default function AdminDashboard() {
     if (session.canPublish || (article.status === "draft" && isMine(article))) openArticle(article);
     else setPreviewArticle(article);
   };
-  const update = (patch: Partial<EditorialArticle>) =>
+  const update = (patch: Partial<EditorialArticle>) => {
+    setNotice("");
     setEditing(current => (current ? { ...current, ...patch } : current));
-  const save = async (status: EditorialArticle["status"]) => {
+  };
+  const save = async (status: EditorialArticle["status"], scheduledAt?: string) => {
     if (saving) return;
     if (!editing?.title.trim()) {
       setNotice("Añade un título antes de guardar.");
@@ -400,11 +420,15 @@ export default function AdminDashboard() {
       setNotice("Solo Owner y Admin pueden editar un artículo ya publicado.");
       return;
     }
-    if (status === "published" && !session.canPublish) {
+    if (scheduledAt && (!isDemoMode || !(Date.parse(scheduledAt) > Date.now()))) {
+      setNotice("Elige una hora futura.");
+      return;
+    }
+    if ((status === "published" || scheduledAt) && !session.canPublish) {
       setNotice("Solo Owner y Admin pueden publicar artículos.");
       return;
     }
-    if (status === "published") {
+    if (status === "published" || scheduledAt) {
       const problem = publicationProblem(editing.blocks);
       if (problem) {
         setNotice(problem);
@@ -418,6 +442,7 @@ export default function AdminDashboard() {
       readingTimeAuto: isAutoReadingTime(editing),
       slug: resolveArticleSlug(editing, wasPublished),
       status,
+      scheduledAt,
       updatedAt: new Date().toISOString(),
     };
     try {
@@ -430,13 +455,15 @@ export default function AdminDashboard() {
       setArticles(current => [saved, ...current.filter(article => article.id !== saved.id)]);
       setEditing(saved);
       setNotice(
-        supabase
-          ? status === "published"
-            ? `Artículo publicado en /historias/${saved.slug}.`
-            : "Borrador guardado. Owner y Admin ya pueden verlo."
-          : status === "published"
-            ? "Artículo publicado en este navegador de demostración."
-            : "Edición guardada en este navegador de demostración."
+        scheduledAt
+          ? "Publicación programada para " + new Date(scheduledAt).toLocaleString("es-ES")
+          : supabase
+            ? status === "published"
+              ? `Artículo publicado en /historias/${saved.slug}.`
+              : "Borrador guardado. Owner y Admin ya pueden verlo."
+            : status === "published"
+              ? "Artículo publicado en este navegador de demostración."
+              : "Edición guardada en este navegador de demostración."
       );
     } catch (error) {
       setNotice(`No se pudo guardar: ${describeError(error)}`);
@@ -552,12 +579,13 @@ export default function AdminDashboard() {
         <main className="admin-main">
           <ArticleDraftEditor
             article={editing}
+            user={session.id || "demo"}
             canPublish={session.canPublish}
             notice={notice}
             onChange={update}
             saving={saving}
             onSave={() => save(editing.status)}
-            onPublish={() => save("published")}
+            onPublish={date => save(date ? "draft" : "published", date)}
             onWithdraw={() => save("draft")}
             onBack={() => {
               setActiveTab("pages");
@@ -875,6 +903,7 @@ export default function AdminDashboard() {
               )
             ) : (
               <>
+                <LocalDrafts user={session.id || "demo"} saved={articles} resume={openArticle} />
                 <StudioArchive
                   articles={articles}
                   count={visibleArticles.length}
@@ -904,7 +933,11 @@ export default function AdminDashboard() {
                         <div className="admin-page-row__copy">
                           <div className="studio-meta">
                             <span className={`status-pill status-pill--${article.status}`}>
-                              {article.status === "published" ? "Publicado" : "Borrador"}
+                              {article.scheduledAt
+                                ? "Programado · " + new Date(article.scheduledAt).toLocaleString("es-ES")
+                                : article.status === "published"
+                                  ? "Publicado"
+                                  : "Borrador"}
                             </span>
                             {article.category}
                             {!article.isVisible && " · Oculto"}

@@ -1,3 +1,4 @@
+import { scheduledDemo } from "./creator";
 import { describeError, isDemoMode, supabase } from "./supabase";
 import { starterBlocks, type PageBlock } from "./pageBlocks";
 
@@ -34,6 +35,7 @@ export type EditorialArticle = {
   featuredOrder: number;
   author: string;
   authorId?: string;
+  scheduledAt?: string; // Programación de la prueba local
   /** Set once by the database the first time the article is published. */
   publishedAt?: string;
   updatedAt: string;
@@ -44,7 +46,8 @@ const DEMO_ARTICLES_KEY = "light.demo.editorial-articles";
 function getDemoArticles(): EditorialArticle[] {
   try {
     const value = JSON.parse(localStorage.getItem(DEMO_ARTICLES_KEY) || "[]");
-    return Array.isArray(value) ? value as EditorialArticle[] : [];
+    if (!Array.isArray(value)) return [];
+    return isDemoMode ? value.map(item => scheduledDemo(item)) : value;
   } catch {
     return [];
   }
@@ -175,7 +178,9 @@ function isSlugConflict(error: { code?: string; message?: string } | null) { ret
 /** Saves an article and returns it as stored (the slug may get a suffix if taken). */
 export async function saveRemoteArticle(article: EditorialArticle, previousVersion?: string): Promise<EditorialArticle | null> {
   if (!supabase) {
-    const others = getDemoArticles().filter(item => item.id !== article.id);
+    const existing = getDemoArticles();
+    if (previousVersion && existing.find(item => item.id === article.id)?.updatedAt !== previousVersion) throw new Error("El artículo cambió. Guarda una copia local y vuelve a abrirlo.");
+    const others = existing.filter(item => item.id !== article.id);
     let slug = article.slug;
     for (let n = 2; others.some(item => item.slug === slug); n++) slug = article.slug + "-" + n;
     const publishedAt = article.publishedAt ?? (article.status === "published" ? new Date().toISOString() : undefined);

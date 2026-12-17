@@ -1,5 +1,5 @@
 import { FrontLayout } from "@/components/FrontLayout";
-import { FullscreenPreview } from "@/components/PagePreview";
+import DevicePreview from "./creator/DevicePreview";
 import PublicArticleView from "@/components/PublicArticleView";
 import { Subscribe } from "@/components/Publication";
 import type { EditorialArticle } from "@/lib/editorial";
@@ -12,11 +12,11 @@ export default function CleanArticlePreview({
   onClose: () => void;
 }) {
   return (
-    <FullscreenPreview onClose={onClose}>
+    <DevicePreview close={onClose}>
       <FrontLayout hasMain className="press-reading dynamic-article">
         <PublicArticleView article={article} preview />
         <Subscribe />
       </FrontLayout>
-    </FullscreenPreview>
+    </DevicePreview>
   );
 }

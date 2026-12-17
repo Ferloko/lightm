@@ -1,3 +1,4 @@
+import { FormattedText } from "./creator/FormattedText";
 import AuthorLink from "@/components/AuthorLink";
 import SponsorSlot from "@/components/SponsorSlot";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
@@ -43,7 +44,9 @@ export function PublicBlock({ block, blocks = [] }: { block: PageBlock; blocks?:
   if (block.type === "image") return <figure className={`public-block public-block--image public-block--image-${block.imageAlign || "full"}`}>{block.content && <img src={block.content} alt="" />}<figcaption>{block.caption}</figcaption></figure>;
   if (block.type === "divider") return <div className="public-block public-block--divider"><hr /></div>;
   if (block.type === "button") return <div className="public-block public-block--button">{block.content}</div>;
-  if (block.type === "quote") return <blockquote className="public-block public-block--quote">“{block.content}”</blockquote>;
-  if (block.type === "heading") return <h2 className="public-block public-block--heading">{block.content}</h2>;
-  return <p className="public-block public-block--paragraph">{block.content}</p>;
+  if (block.type === "paragraph" && block.list) return <FormattedText block={block}/>;
+  const text=block.runs?.length ? <span className="creator-formatted"><FormattedText block={block}/></span> : block.content;
+  if (block.type === "quote") return <blockquote className="public-block public-block--quote">“{text}”</blockquote>;
+  if (block.type === "heading") return <h2 className="public-block public-block--heading">{text}</h2>;
+  return <p className="public-block public-block--paragraph">{text}</p>;
 }

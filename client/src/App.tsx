@@ -79,6 +79,7 @@ function GlobalSearchLayer() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
       const target = event.target as HTMLElement | null;
+      if (target?.isContentEditable) return;
       const typing = target?.tagName === "INPUT" || target?.tagName === "TEXTAREA";
       if ((!typing && event.key === "/") || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k")) {
         event.preventDefault();

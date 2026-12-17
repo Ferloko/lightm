@@ -2,7 +2,10 @@ export type PageBlockType = "heading" | "paragraph" | "image" | "quote" | "divid
 
 export type GridLayout = "left" | "right";
 
+export type TextRun = {text:string;bold?:boolean;italic?:boolean;highlight?:boolean;link?:string};
 export type PageBlock = {
+  runs?:TextRun[];
+  list?: "bullets" | "numbers";
   id: string;
   type: PageBlockType;
   x: number;
