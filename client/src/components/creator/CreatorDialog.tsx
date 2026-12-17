@@ -6,22 +6,26 @@ export default function CreatorDialog({
   children,
   close,
   wide = false,
+  descriptionId,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   wide?: boolean;
+  descriptionId?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current!;
     node.showModal();
+    node.querySelector<HTMLButtonElement>("[data-cancel]")?.focus();
     return () => node.close();
   }, []);
   return createPortal(
     <dialog
       ref={dialog}
       aria-label={title}
+      aria-describedby={descriptionId}
       className={"ac-dialog" + (wide ? " ac-wide" : "")}
       onCancel={e => {
         e.preventDefault();

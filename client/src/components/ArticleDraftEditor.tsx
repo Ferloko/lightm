@@ -1,3 +1,4 @@
+import { useConfirmation } from "./creator/useConfirmation";
 import {
   AlignCenter,
   AlignLeft,
@@ -161,9 +162,27 @@ export default function ArticleDraftEditor({
   }, [article.id, article.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = snapshot(article) !== savedSnapshot;
   const history = useCreatorHistory(user, article, dirty);
-  const save = () => {
+  const { ask, confirmation } = useConfirmation();
+  const [removed, setRemoved] = useState<{
+    block: PageBlock;
+    index: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => setRemoved(null), 10000);
+    return () => window.clearTimeout(timer);
+  }, [removed]);
+  const save = async () => {
     if (article.scheduledAt) {
-      if (window.confirm("¿Cancelar la programación y guardar como borrador?"))
+      if (
+        await ask({
+          title: "¿Cancelar la publicación programada?",
+          excerpt: article.title,
+          description:
+            "Los cambios se guardarán como borrador y el artículo dejará de publicarse automáticamente.",
+          action: "Guardar como borrador",
+        })
+      )
         onSave();
       return;
     }
@@ -217,9 +236,13 @@ export default function ArticleDraftEditor({
     if (saving) return;
     if (dirty) {
       if (
-        !window.confirm(
-          "Hay cambios sin guardar. ¿Salir y conservar una copia local en este navegador?"
-        )
+        !(await ask({
+          title: "¿Salir del editor?",
+          excerpt: article.title || "Sin título",
+          description:
+            "Guardaremos una copia de los cambios en este navegador. Podrás retomarla desde Artículos.",
+          action: "Guardar copia y salir",
+        }))
       )
         return;
       if (!(await history.store(article))) return;
@@ -276,35 +299,66 @@ export default function ArticleDraftEditor({
     onChange({ blocks: next.blocks });
     setFocusBlockId(next.id);
   };
-  const removeBlock = (id: string) => {
-    const block = article.blocks.find(item => item.id === id);
-    const hasContent =
-      block &&
-      (block.content.trim() ||
-        (block.type === "grid" &&
-          (block.gridColumns?.left.length || block.gridColumns?.right.length)));
+  const removeBlock = async (block: PageBlock) => {
+    const titles: Record<PageBlockType, string> = {
+      paragraph: "¿Eliminar este párrafo?",
+      heading: "¿Eliminar este subtítulo?",
+      image: "¿Eliminar esta imagen?",
+      quote: "¿Eliminar esta cita?",
+      grid: "¿Eliminar esta cuadrícula?",
+      button: "¿Eliminar este botón?",
+      divider: "¿Eliminar este separador?",
+    };
+    const grid = block.type === "grid";
+    const hasContent = grid
+      ? block.gridColumns?.left.length || block.gridColumns?.right.length
+      : block.content.trim() || block.caption?.trim();
     if (
       hasContent &&
       block.type !== "divider" &&
-      !window.confirm(`¿Eliminar este bloque (${blockLabel(block)})?`)
+      !(await ask({
+        title: titles[block.type],
+        description: grid
+          ? "Los bloques de ambas columnas seguirán en el artículo por separado."
+          : "Podrás deshacerlo durante 10 segundos.",
+        action: "Eliminar",
+        destructive: true,
+        excerpt: grid
+          ? undefined
+          : block.type === "image"
+            ? block.caption
+            : block.content.trim().slice(0, 240),
+        image: block.type === "image" ? block.content : undefined,
+      }))
     )
       return;
-    onChange({
-      blocks: article.blocks
-        .filter(item => item.id !== id)
-        .map(item =>
-          item.type === "grid" && item.gridColumns
-            ? {
-                ...item,
-                gridColumns: {
-                  left: item.gridColumns.left.filter(child => child !== id),
-                  right: item.gridColumns.right.filter(child => child !== id),
-                },
-              }
-            : item
-        ),
-    });
+
+    // Only top-level blocks have a delete button. Removing a grid releases its children.
+    setRemoved({ block, index: article.blocks.indexOf(block) });
+    if (active === block.id) setActive("cover");
+    onChange({ blocks: article.blocks.filter(item => item.id !== block.id) });
   };
+  function undoRemoval() {
+    if (!removed) return;
+    const blocks = [...article.blocks];
+    let { block } = removed;
+    if (block.gridColumns) {
+      // Respect edits made during the undo window, including moves to another grid.
+      const available = new Set(rootBlocks(blocks).map(b => b.id));
+      block = {
+        ...block,
+        gridColumns: {
+          left: block.gridColumns.left.filter(id => available.has(id)),
+          right: block.gridColumns.right.filter(id => available.has(id)),
+        },
+      };
+    }
+    blocks.splice(removed.index, 0, block);
+    onChange({ blocks });
+    setRemoved(null);
+    setActive(block.id);
+    setFocusBlockId(block.id);
+  }
   const removeFromGrid = (id: string) =>
     onChange({
       blocks: article.blocks.map(block =>
@@ -642,11 +696,15 @@ export default function ArticleDraftEditor({
             {article.status === "published" && canPublish && (
               <button
                 disabled={saving}
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
-                      "¿Retirar el artículo y guardar los cambios como borrador?"
-                    )
+                    await ask({
+                      title: "¿Despublicar este artículo?",
+                      excerpt: article.title,
+                      description:
+                        "Dejará de estar visible para los lectores. Los cambios se guardarán como borrador.",
+                      action: "Despublicar",
+                    })
                   )
                     onWithdraw();
                 }}
@@ -844,7 +902,7 @@ export default function ArticleDraftEditor({
                         <Copy size={14} />
                       </button>
                       <button
-                        onClick={() => removeBlock(block.id)}
+                        onClick={() => removeBlock(block)}
                         title="Eliminar"
                       >
                         <Trash2 size={14} />
@@ -945,6 +1003,7 @@ export default function ArticleDraftEditor({
           <HistoryDialog
             history={history}
             restore={value => {
+              setRemoved(null);
               onChange({
                 ...revisionContent(value),
                 author: canPublish ? value.author : article.author,
@@ -988,7 +1047,23 @@ export default function ArticleDraftEditor({
             </div>
           </CreatorDialog>
         )}
+        {removed && (
+          <div className="ac-undo" role="status">
+            <span>Bloque eliminado</span>
+            <button type="button" disabled={saving} onClick={undoRemoval}>
+              Deshacer
+            </button>
+            <button
+              type="button"
+              aria-label="Cerrar aviso"
+              onClick={() => setRemoved(null)}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
       </section>
+      {confirmation}
       {previewOpen && (
         <CleanArticlePreview
           article={

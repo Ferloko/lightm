@@ -1,3 +1,4 @@
+import { useConfirmation } from "./useConfirmation";
 import { useEffect, useRef, useState } from "react";
 import type { EditorialArticle } from "@/lib/editorial";
 import { revisionContent } from "@/lib/creator";
@@ -167,6 +168,8 @@ export function LocalDrafts({
   resume: (article: EditorialArticle) => void;
   saved: EditorialArticle[];
 }) {
+  const { ask, confirmation } = useConfirmation();
+  const [error, setError] = useState("");
   const [drafts, setDrafts] = useState<Revision[]>([]);
   useEffect(() => {
     let active = true;
@@ -194,6 +197,8 @@ export function LocalDrafts({
   }, [user, saved]);
   return (
     <>
+      {confirmation}
+      {error && <p role="alert">{error}</p>}
       {drafts.map(({ article, time }) => (
         <div className="ac-recover" key={article.id}>
           <button onClick={() => resume(article)}>
@@ -203,9 +208,19 @@ export function LocalDrafts({
           <button
             aria-label="Eliminar copia local"
             onClick={async () => {
-              if (window.confirm("¿Eliminar este borrador local y su historial?")) {
+              if (!(await ask({
+                title: "¿Eliminar esta copia local?",
+                excerpt: article.title || "Sin título",
+                description: "Se borrarán el borrador y todo su historial en este navegador. Esta acción es permanente.",
+                action: "Eliminar copia",
+                destructive: true,
+              }))) return;
+              setError("");
+              try {
                 await versions(user, article.id, undefined, true);
-                setDrafts(drafts.filter(d => d.article.id !== article.id));
+                setDrafts(current => current.filter(d => d.article.id !== article.id));
+              } catch {
+                setError("No se pudo eliminar la copia local. Inténtalo de nuevo.");
               }
             }}
           >

@@ -1,3 +1,4 @@
+import { useConfirmation } from "./useConfirmation";
 import { useEffect, useRef, useState } from "react";
 import { Crop, Upload, Trash2 } from "lucide-react";
 import { ImageUrlFrame } from "../InlineEditing";
@@ -16,6 +17,16 @@ export function CreatorImage({
   change: (url: string) => void;
   cover?: boolean;
 }) {
+  const {ask, confirmation} = useConfirmation();
+  async function removeImage() {
+    if (await ask({
+      title: cover ? "¿Quitar la portada?" : "¿Quitar esta imagen?",
+      description: "Se quitará del artículo. El archivo original se conservará.",
+      image: src,
+      destructive: true,
+      action: "Quitar imagen",
+    })) change("");
+  }
   const picker = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState("");
   const [drag, setDrag] = useState(false);
@@ -54,7 +65,7 @@ export function CreatorImage({
       <ImageUrlFrame
         className={cover ? "article-draft-hero__visual" : "draft-inline-image"}
         src={src}
-        onChange={change}
+        onChange={url => url ? change(url) : void removeImage()}
         emptyLabel={cover ? "Arrastra la portada o pega una URL" : "Arrastra una imagen o pega una URL"}
       />
       <input
@@ -78,13 +89,14 @@ export function CreatorImage({
               <Crop size={14} />
               Encuadrar
             </button>
-            <button title="Quitar imagen" aria-label="Quitar imagen" onClick={() => change("")}>
+            <button title="Quitar imagen" aria-label="Quitar imagen" onClick={removeImage}>
               <Trash2 size={14} />
             </button>
           </>
         )}
       </div>
       {error && <p role="alert">{error}</p>}
+      {confirmation}
       {source && (
         <CropDialog
           articleId={articleId}

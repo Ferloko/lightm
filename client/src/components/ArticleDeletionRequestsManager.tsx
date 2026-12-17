@@ -1,3 +1,4 @@
+import { useConfirmation } from "./creator/useConfirmation";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Clock3, RefreshCw, ShieldAlert, Trash2, X } from "lucide-react";
 import { fetchArticleDeletionRequests, resolveArticleDeletionRequest, type ArticleDeletionRequest } from "@/lib/articleDeletion";
@@ -10,6 +11,7 @@ function formatDate(value: string) {
 }
 
 export default function ArticleDeletionRequestsManager({ onArticleDeleted, canResolve = true }: Props) {
+  const { ask, confirmation } = useConfirmation();
   const [requests, setRequests] = useState<ArticleDeletionRequest[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState("");
@@ -27,7 +29,13 @@ export default function ArticleDeletionRequestsManager({ onArticleDeleted, canRe
   const resolve = async (request: ArticleDeletionRequest, approve: boolean) => {
     const note = notes[request.id]?.trim() || "";
     if (note.length < 5) { setNotice("Añade un comentario de al menos 5 caracteres para resolver la solicitud."); return; }
-    if (approve && !window.confirm(`¿Autorizar y borrar “${request.articleTitle}”? La solicitud se conservará en el historial.`)) return;
+    if (approve && !(await ask({
+      title: "¿Aprobar la eliminación?",
+      excerpt: request.articleTitle,
+      description: "El artículo se eliminará definitivamente. La solicitud y tu comentario quedarán en el historial.",
+      action: "Aprobar y eliminar",
+      destructive: true,
+    }))) return;
     setBusyId(request.id); setNotice("");
     try {
       await resolveArticleDeletionRequest(request.id, note, approve);
@@ -42,6 +50,7 @@ export default function ArticleDeletionRequestsManager({ onArticleDeleted, canRe
 
   const pendingCount = requests.filter((request) => request.status === "pending").length;
   return <section className="article-deletion-manager">
+    {confirmation}
     <div className="admin-section-heading"><div><p>LIGHT / Control editorial</p><h2>Solicitudes de borrado.</h2></div><div className="admin-section-heading__actions"><span className="admin-section-count">{pendingCount} pendientes</span><button className="admin-secondary" type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} /> Actualizar</button></div></div>
     <p className="article-deletion-manager__intro">Las solicitudes aprobadas eliminan el borrador y conservan el motivo y el comentario de autorización. Las decisiones quedan registradas.</p>
     {notice && <p className="article-deletion-manager__notice" role="status">{notice}</p>}

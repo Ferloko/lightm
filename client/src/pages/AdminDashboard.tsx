@@ -1,3 +1,4 @@
+import { useConfirmation } from "@/components/creator/useConfirmation";
 import { LocalDrafts } from "@/components/creator/History";
 import StudioOverview from "@/components/StudioOverview";
 import StudioArchive, { emptyFilters, filterArticles } from "@/components/StudioArchive";
@@ -187,6 +188,7 @@ const tabTitles: Record<string, string> = {
 };
 
 export default function AdminDashboard() {
+  const { ask, confirmation } = useConfirmation();
   const [, navigate] = useLocation();
   const [session, setCurrentSession] = useState<EditorialUser | null>(null);
   const [previewArticle, setPreviewArticle] = useState<EditorialArticle | null>(null);
@@ -474,7 +476,14 @@ export default function AdminDashboard() {
   const remove = async (id: string) => {
     const target = articles.find(article => article.id === id);
     if (!target || !session.canPublish) return;
-    if (!window.confirm(`¿Eliminar “${target.title || "Sin título"}” definitivamente?`)) return;
+    if (!(await ask({
+      title: "¿Eliminar este artículo?",
+      excerpt: target.title || "Sin título",
+      image: target.image,
+      description: "Se eliminará definitivamente de LIGHT. Esta acción no se puede deshacer.",
+      action: "Eliminar artículo",
+      destructive: true,
+    }))) return;
     try {
       await deleteRemoteArticle(id);
       void removeArchivePlacement(id).catch(() => undefined);
@@ -510,7 +519,13 @@ export default function AdminDashboard() {
     }
   };
   const removeSubscriber = async (subscriber: NewsletterSubscriber) => {
-    if (!window.confirm(`¿Eliminar ${subscriber.email} de la newsletter?`)) return;
+    if (!(await ask({
+      title: "¿Eliminar esta suscripción?",
+      excerpt: subscriber.email,
+      description: "Esta dirección dejará de recibir la newsletter de LIGHT.",
+      action: "Eliminar suscripción",
+      destructive: true,
+    }))) return;
     try {
       await deleteNewsletterSubscriber(subscriber.id);
       setSubscribers(current => current.filter(item => item.id !== subscriber.id));
@@ -600,6 +615,7 @@ export default function AdminDashboard() {
     <div
       className={`admin-shell studio${sidebarCollapsed ? " admin-shell--collapsed" : ""}${mobileNavOpen ? " admin-shell--nav-open" : ""}`}
     >
+      {confirmation}
       <div className="admin-mobilebar">
         <button
           type="button"
